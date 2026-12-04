@@ -1,6 +1,7 @@
 """PDF tagging."""
 
 from collections import defaultdict
+from functools import partial
 
 import pydyf
 
@@ -126,6 +127,10 @@ def _get_pdf_tag(tag):
 def _build_box_tree(box, parent, pdf, version, page_number, nums, annotations, tags):
     """Recursively build tag tree for given box and yield children."""
 
+    _build = partial(
+        _build_box_tree, pdf=pdf, version=version, page_number=page_number, nums=nums,
+        annotations=annotations, tags=tags)
+
     # Special case for absolute elements.
     if isinstance(box, AbsolutePlaceholder):
         box = box._box
@@ -138,38 +143,28 @@ def _build_box_tree(box, parent, pdf, version, page_number, nums, annotations, t
         # Avoid generate page, html and body boxes as a semantic node, yield children.
         if isinstance(box, boxes.ParentBox) and not isinstance(box, boxes.LineBox):
             for child in box.children:
-                yield from _build_box_tree(
-                    child, parent, pdf, version, page_number, nums, annotations, tags)
+                yield from _build(child, parent)
             return
     elif isinstance(box, boxes.MarginBox):
         # Build tree for margin boxes but don’t link it to main tree. It ensures that
         # marked content is mapped in document and removed from list. It could be
         # included in tree as Artifact, but that’s only allowed in PDF 2.0.
         for child in box.children:
-            tuple(_build_box_tree(
-                child, parent, pdf, version, page_number, nums, annotations, tags))
+            tuple(_build(child, parent))
         return
     elif tag in ('TD', 'TH'):
         # Ignore anonymous blocks created for table cells.
         if parent['S'] in (b'/TD', b'/TH'):
             tag = 'NonStruct'
     elif tag == 'LI':
-        # Ignore anonymous blocks created for lists and bullets.
-        anonymous_list_element = parent['S'] == b'/LI'
-        anonymous_li_child = parent['S'] == b'/LBody'
-        dl_item = box.element_tag in ('dt', 'dd')
-        no_bullet_li = box.element_tag == 'li' and (
-            'list-item' not in box.style['display'] or
-            box.style['list_style_type'] == 'none')
-        if anonymous_list_element:
-            # Store as list item body.
+        if parent['S'] == b'/LI':
+            # Child of list item.
             tag = 'LBody'
-        elif anonymous_li_child:
-            # Store as non struct list item body child.
+        elif parent['S'] == b'/LBody':
+            # TODO: Anonymous child of list item, could return children instead.
             tag = 'NonStruct'
-        elif dl_item or no_bullet_li:
-            # Wrap in list item.
-            tag = 'LBody'
+        else:
+            # Wrap marker and list body in list item.
             parent = pydyf.Dictionary({
                 'Type': '/StructElem',
                 'S': b'/LI',
@@ -178,8 +173,7 @@ def _build_box_tree(box, parent, pdf, version, page_number, nums, annotations, t
                 'P': parent.reference,
             })
             pdf.add_object(parent)
-            children = _build_box_tree(
-                box, parent, pdf, version, page_number, nums, annotations, tags)
+            children = _build(box, parent)
             for child in children:
                 parent['K'].append(child.reference)
             yield parent
@@ -307,9 +301,7 @@ def _build_box_tree(box, parent, pdf, version, page_number, nums, annotations, t
                 # new children before the possible grandchildren, for example for
                 # lists.
                 child_index = len(child_parent['K'])
-                child_elements = _build_box_tree(
-                    child, child_parent, pdf, version, page_number, nums, annotations,
-                    tags)
+                child_elements = _build(child, child_parent)
                 child_parent['K'][child_index:child_index] = [
                     element.reference for element in child_elements]
 
