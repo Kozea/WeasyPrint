@@ -173,9 +173,15 @@ def _build_box_tree(box, parent, pdf, version, page_number, nums, annotations, t
                 'P': parent.reference,
             })
             pdf.add_object(parent)
+            has_marker = (
+                box.children and box.children[0].element is not None and
+                box.children[0].element_tag == 'li::marker')
+            if has_marker:
+                children = _build(box.children[0], parent)
+                parent['K'].extend([child.reference for child in children])
+                box = box.copy_with_children(box.children[1:])
             children = _build(box, parent)
-            for child in children:
-                parent['K'].append(child.reference)
+            parent['K'].extend([child.reference for child in children])
             yield parent
             return
 
