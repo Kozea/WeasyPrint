@@ -658,6 +658,40 @@ def test_path_markers_hv(assert_pixels):
 
 
 @assert_no_logs
+def test_path_markers_polyline(assert_pixels):
+    assert_pixels('''
+        _________zz_
+        _RR_____zzRz
+        _RRGGGGzzRzz
+        _RRGGGzzRzz_
+        _RR___zRzz__
+        ________zG__
+        _______RRRR_
+        _______RRRR_
+        ________GG__
+        _______RRRR_
+        _______RRRR_
+        ____________
+    ''', '''
+      <style>
+        @page { size: 12px }
+        svg { display: block }
+      </style>
+      <svg width="12px" height="12px" xmlns="http://www.w3.org/2000/svg">
+        <marker id="line"
+          viewBox="0 0 1 2" refX="0.5" refY="1"
+          markerUnits="strokeWidth"
+          markerWidth="1" markerHeight="2"
+          orient="auto">
+          <rect x="0" y="0" width="1" height="2" fill="red" />
+        </marker>
+        <polyline points="2,3 9,3 9,7 9,10"
+                  stroke="lime" stroke-width="2" fill="none" marker="url(#line)"/>
+      </svg>
+    ''')
+
+
+@assert_no_logs
 def test_path_syntax(assert_pixels):
     assert_pixels('''
         BBBBBBBB__

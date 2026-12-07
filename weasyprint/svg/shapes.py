@@ -114,7 +114,7 @@ def polyline(svg, node, font_size):
         while points:
             x_old, y_old = x, y
             x, y, points = point(svg, points, font_size)
-            angle = atan2(x - x_old, y - y_old)
+            angle = atan2(y - y_old, x - x_old)
             node.vertices.append((pi - angle, angle))
             svg.stream.line_to(x, y)
             node.vertices.append((x, y))
