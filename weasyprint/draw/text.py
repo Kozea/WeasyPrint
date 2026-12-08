@@ -199,7 +199,7 @@ def draw_first_line(stream, textbox, text_overflow, block_ellipsis, matrix):
                 utf8_text = utf8_text or textbox.pango_layout.text.encode()
                 glyph_text = utf8_text[offset+t1:offset+t2].decode()
                 if rtl:
-                    glyph_text = reversed(glyph_text)
+                    glyph_text = glyph_text[::-1]
                 font.to_unicode[glyph_id] = glyph_text
 
             # Set horizontal and vertical offsets.
