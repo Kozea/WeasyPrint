@@ -26,7 +26,7 @@ from .draw import parse_pixels
 from weasyprint.urls import (  # isort:skip
     FatalURLFetchingError, URLFetcher, URLFetcherResponse, URLFetchingError, path2url)
 from .testing_utils import (  # isort:skip
-    BASE_URL, FakeHTML, assert_no_logs, capture_logs, resource_path)
+    BASE_URL, SANS_FONTS, FakeHTML, assert_no_logs, capture_logs, resource_path)
 
 try:
     # Available in Python 3.11+
@@ -651,6 +651,15 @@ def test_to_unicode_rtl():
         '<div style="font-family: weasyprint">اب'.encode())
     assert b'<00cf> <0627>' in stdout
     assert b'<00d0> <0628>' in stdout
+
+
+@assert_no_logs
+def test_to_unicode_rtl_ligature():
+    # Regression test for #3047.
+    stdout = _run(
+        '--uncompressed-pdf -e utf-8 - -',
+        f'<div style="font-family: { SANS_FONTS }">لا'.encode())
+    assert b'<06270644>' in stdout
 
 
 @assert_no_logs
