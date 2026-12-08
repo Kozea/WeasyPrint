@@ -831,8 +831,8 @@ def trailing_whitespace_size(context, box):
     if not isinstance(box, boxes.TextBox) or not box.text:
         # There’s no text in last child.
         return 0
-    elif box.style['white_space'] not in ('normal', 'nowrap', 'pre-line'):
-        # Spaces don’t collapse.
+    elif box.style['white_space'] == 'pre':
+        # End-of-line spaces are preserved.
         return 0
     elif box.style['font_size'] == 0:
         # Trailing spaces take no space.
