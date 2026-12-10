@@ -10,7 +10,7 @@ from ..layout.absolute import AbsolutePlaceholder
 from ..logger import LOGGER
 
 
-def add_tags(pdf, document, version, page_streams):
+def add_tags(pdf, document, version, page_streams, destinations, bookmark_tree):
     """Add tag tree to the document."""
 
     # Add root structure.
@@ -56,7 +56,7 @@ def add_tags(pdf, document, version, page_streams):
         # Map page box content.
         elements = _build_box_tree(
             page_box, structure_document, pdf, version, page_number, page_nums,
-            annotations, tags)
+            annotations, tags, destinations)
         for element in elements:
             structure_document['K'].append(element.reference)
         assert not tags
@@ -124,12 +124,13 @@ def _get_pdf_tag(tag):
         return 'NonStruct'
 
 
-def _build_box_tree(box, parent, pdf, version, page_number, nums, annotations, tags):
+def _build_box_tree(box, parent, pdf, version, page_number, nums, annotations, tags,
+                    destinations):
     """Recursively build tag tree for given box and yield children."""
 
     _build = partial(
         _build_box_tree, pdf=pdf, version=version, page_number=page_number, nums=nums,
-        annotations=annotations, tags=tags)
+        annotations=annotations, tags=tags, destinations=destinations)
 
     # Special case for absolute elements.
     if isinstance(box, AbsolutePlaceholder):
@@ -194,6 +195,12 @@ def _build_box_tree(box, parent, pdf, version, page_number, nums, annotations, t
         'P': parent.reference,
     })
     pdf.add_object(element)
+
+    # Store tag in destination.
+    for anchor in box.style['anchor'], box.bookmark_anchor:
+        if anchor and (destination := destinations.get(anchor)):
+            if 'tag' not in destination:
+                destination['tag'] = element
 
     # Handle special cases.
     if tag == 'Figure':

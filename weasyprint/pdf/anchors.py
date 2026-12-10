@@ -20,7 +20,7 @@ from ..urls import URLFetchingError
 MIMETYPES = mimetypes.MimeTypes()
 
 
-def add_links(links_and_anchors, matrix, pdf, page, names, tags):
+def add_links(links_and_anchors, matrix, pdf, page, page_number, destinations, tags):
     """Include hyperlinks in given PDF page."""
     links, anchors = links_and_anchors
 
@@ -52,21 +52,23 @@ def add_links(links_and_anchors, matrix, pdf, page, names, tags):
     for anchor in anchors:
         anchor_name, x, y = anchor
         x, y = matrix.transform_point(x, y)
-        names.append([
-            anchor_name, pydyf.Array([page.reference, '/XYZ', x, y, 0])])
+        destinations[anchor_name] = {'x': x, 'y': y, 'page_number': page_number}
 
 
-def add_outlines(pdf, bookmarks, parent=None):
+def add_outlines(pdf, bookmark_tree, destinations=None, parent=None):
     """Include bookmark outlines in PDF."""
-    count = len(bookmarks)
+    count = len(bookmark_tree)
     outlines = []
-    for title, (page, x, y), children, state in bookmarks:
-        destination = pydyf.Array((pdf.page_references[page], '/XYZ', x, y, 0))
+    if destinations is None:
+        destinations = {}
+    for title, (page_number, x, y), children, state in bookmark_tree:
+        anchor = f'-bookmark-{len(destinations)}'
+        destinations[anchor] = {'x': x, 'y': y, 'page_number': page_number}
         outline = pydyf.Dictionary({
-            'Title': pydyf.String(title), 'Dest': destination})
+            'Title': pydyf.String(title), 'Dest': pydyf.String(anchor)})
         pdf.add_object(outline)
         children_outlines, children_count = add_outlines(
-            pdf, children, parent=outline)
+            pdf, children, destinations, parent=outline)
         outline['Count'] = children_count
         if state == 'closed':
             outline['Count'] *= -1
@@ -93,7 +95,7 @@ def add_outlines(pdf, bookmarks, parent=None):
             outline['Parent'] = outlines_dictionary.reference
         pdf.catalog['Outlines'] = outlines_dictionary.reference
 
-    return outlines, count
+    return (outlines, count) if parent else destinations
 
 
 def _get_human_name(form, element, input_name):

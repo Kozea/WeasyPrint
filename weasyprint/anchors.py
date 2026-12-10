@@ -75,16 +75,12 @@ def gather_anchors(box, anchors, links, bookmarks, forms, parent_matrix=None,
     else:
         matrix = parent_matrix
 
-    bookmark_label = box.bookmark_label
-    if box.style['bookmark_level'] == 'none':
-        bookmark_level = None
-    else:
-        bookmark_level = box.style['bookmark_level']
-    state = box.style['bookmark_state']
     link = box.link or parent_link
     anchor_name = box.style['anchor']
-    has_bookmark = bookmark_label and bookmark_level
-    # 'link' is inherited but redundant on text boxes
+    bookmark_label = box.bookmark_label
+    bookmark_level = box.style['bookmark_level']
+    has_bookmark = bookmark_label and bookmark_level != 'none'
+    # 'link' is inherited but redundant on text boxes.
     has_link = link and not isinstance(box, (boxes.TextBox, boxes.LineBox))
     # In case of duplicate IDs, only the first is an anchor.
     has_anchor = anchor_name and anchor_name not in anchors
@@ -116,8 +112,9 @@ def gather_anchors(box, anchors, links, bookmarks, forms, parent_matrix=None,
         if has_bookmark:
             if matrix:
                 pos_x, pos_y = matrix.transform_point(pos_x, pos_y)
-            bookmark = (bookmark_level, bookmark_label, (pos_x, pos_y), state)
-            bookmarks.append(bookmark)
+            box.bookmark_anchor = f'-bookmark-{len(bookmarks)}'
+            state = box.style['bookmark_state']
+            bookmarks.append((bookmark_level, bookmark_label, (pos_x, pos_y), state))
         if has_anchor:
             pos_x1, pos_y1, pos_x2, pos_y2 = pos_x, pos_y, pos_x + width, pos_y + height
             if matrix:

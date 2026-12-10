@@ -167,10 +167,10 @@ def generate_pdf(document, zoom, **options):
         'ColorSpace': color_space.reference,
     })
     pdf.add_object(resources)
-    pdf_names = []
 
     # Links and anchors
     page_links_and_anchors = list(resolve_links(document.pages))
+    destinations = {}
 
     annot_files = {}
     pdf_pages, page_streams = [], []
@@ -213,7 +213,8 @@ def generate_pdf(document, zoom, **options):
         pdf.add_page(pdf_page)
         pdf_pages.append(pdf_page)
 
-        add_links(links_and_anchors, matrix, pdf, pdf_page, pdf_names, tags)
+        add_links(
+            links_and_anchors, matrix, pdf, pdf_page, page_number, destinations, tags)
         add_annotations(
             links_and_anchors[0], matrix, document, pdf, pdf_page, annot_files,
             compress)
@@ -230,7 +231,7 @@ def generate_pdf(document, zoom, **options):
         trim_right = right - bleed['right']
         trim_bottom = bottom - bleed['bottom']
 
-        # Arbitrarly set PDF BleedBox between CSS bleed box (MediaBox) and
+        # Arbitrarily set PDF BleedBox between CSS bleed box (MediaBox) and
         # CSS page box (TrimBox) at most 10 points from the TrimBox.
         bleed_left = trim_left - min(10, bleed['left'])
         bleed_top = trim_top - min(10, bleed['top'])
@@ -243,7 +244,7 @@ def generate_pdf(document, zoom, **options):
             bleed_left, bleed_top, bleed_right, bleed_bottom])
 
     # Outlines
-    add_outlines(pdf, document.make_bookmark_tree(scale, transform_pages=True))
+    bookmark_tree = document.make_bookmark_tree(scale, transform_pages=True)
 
     PROGRESS_LOGGER.info('Step 7 - Adding PDF metadata')
 
@@ -315,21 +316,30 @@ def generate_pdf(document, zoom, **options):
     resources['Font'] = pdf_fonts.reference
     _use_references(pdf, resources, images, document.color_profiles)
 
-    # Anchors
-    if pdf_names:
-        # Anchors are name trees that have to be sorted
+    # Add outlines
+    destinations |= add_outlines(pdf, bookmark_tree)
+
+    # Add tags
+    if pdf_tags:
+        pdf_version = options['pdf_version']
+        add_tags(pdf, document, pdf_version, page_streams, destinations, bookmark_tree)
+
+    # Add destinations
+    if destinations:
+        # Destinations are name trees that have to be sorted
         name_array = pydyf.Array()
-        for anchor in sorted(pdf_names):
-            name_array.append(pydyf.String(anchor[0]))
-            name_array.append(anchor[1])
+        for name, destination in sorted(destinations.items()):
+            name_array.append(pydyf.String(name))
+            x, y, tag = destination['x'], destination['y'], destination.get('tag')
+            page_reference = pdf.page_references[destination['page_number']]
+            destination = {'D': pydyf.Array((page_reference, '/XYZ', x, y, 0))}
+            if tag:
+                destination['SD'] = pydyf.Array((tag.reference, '/XYZ', x, y, 0))
+            name_array.append(pydyf.Dictionary(destination))
         dests = pydyf.Dictionary({'Names': name_array})
         if 'Names' not in pdf.catalog:
             pdf.catalog['Names'] = pydyf.Dictionary()
         pdf.catalog['Names']['Dests'] = dests
-
-    # Add tags
-    if pdf_tags:
-        add_tags(pdf, document, options['pdf_version'], page_streams)
 
     # Add output intents
     output_intent = document.output_intent

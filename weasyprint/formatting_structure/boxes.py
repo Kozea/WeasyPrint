@@ -79,6 +79,7 @@ class Box:
     # Other properties
     transformation_matrix = None
     bookmark_label = None
+    bookmark_anchor = None
     string_set = None
     footnote = None
     note = None
