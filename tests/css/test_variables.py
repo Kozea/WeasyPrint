@@ -659,7 +659,7 @@ def test_variable_and_function_in_function():
     html, = page.children
     body, = html.children
     line, = body.children
-    a, _ = line.children
+    a, = line.children
     after, = a.children
     textbox, = after.children
     assert textbox.text == '1'

@@ -293,7 +293,7 @@ def test_ph_embedded():
     html, = page._page_box.children
     body, = html.children
     line, = body.children
-    object_, text1, img, embed, text2 = line.children
+    object_, text, img, embed = line.children
     assert embed.style['vertical_align'] == 'text-top'
     assert object_.style['vertical_align'] == 'top'
     assert object_.margin_top == 20
