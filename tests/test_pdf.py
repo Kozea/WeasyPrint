@@ -811,7 +811,7 @@ def test_font_unicode_range_different():
           font-family: unicode-range-diff;
           unicode-range: u+0060-007E;
         }
-        html { font-family: unicode-range }
+        html { font-family: unicode-range-diff }
       </style></head><body>Aa</body></html>''', base_url=BASE_URL).write_pdf()
     assert pdf.count(b'/FontName') == 2
 
