@@ -1,6 +1,7 @@
 """PDF tagging."""
 
 from collections import defaultdict
+from functools import partial
 
 import pydyf
 
@@ -9,7 +10,7 @@ from ..layout.absolute import AbsolutePlaceholder
 from ..logger import LOGGER
 
 
-def add_tags(pdf, document, pdf_version, page_streams):
+def add_tags(pdf, document, version, page_streams, destinations, bookmark_tree):
     """Add tag tree to the document."""
 
     # Add root structure.
@@ -31,7 +32,7 @@ def add_tags(pdf, document, pdf_version, page_streams):
     pdf.catalog['StructTreeRoot'] = structure_root.reference
 
     # Add namespace for PDF 2.
-    if str(pdf_version) >= '2.0':  # Cast for bytes and None
+    if str(version) >= '2.0':  # cast for bytes and None
         namespace = pydyf.Dictionary({
             'Type': '/Namespace',
             'NS': pydyf.String('http://iso.org/pdf2/ssn'),
@@ -54,8 +55,8 @@ def add_tags(pdf, document, pdf_version, page_streams):
 
         # Map page box content.
         elements = _build_box_tree(
-            page_box, structure_document, pdf, page_number, page_nums, annotations,
-            tags)
+            page_box, structure_document, pdf, version, page_number, page_nums,
+            annotations, tags, destinations)
         for element in elements:
             structure_document['K'].append(element.reference)
         assert not tags
@@ -123,8 +124,13 @@ def _get_pdf_tag(tag):
         return 'NonStruct'
 
 
-def _build_box_tree(box, parent, pdf, page_number, nums, annotations, tags):
+def _build_box_tree(box, parent, pdf, version, page_number, nums, annotations, tags,
+                    destinations):
     """Recursively build tag tree for given box and yield children."""
+
+    _build = partial(
+        _build_box_tree, pdf=pdf, version=version, page_number=page_number, nums=nums,
+        annotations=annotations, tags=tags, destinations=destinations)
 
     # Special case for absolute elements.
     if isinstance(box, AbsolutePlaceholder):
@@ -138,38 +144,28 @@ def _build_box_tree(box, parent, pdf, page_number, nums, annotations, tags):
         # Avoid generate page, html and body boxes as a semantic node, yield children.
         if isinstance(box, boxes.ParentBox) and not isinstance(box, boxes.LineBox):
             for child in box.children:
-                yield from _build_box_tree(
-                    child, parent, pdf, page_number, nums, annotations, tags)
+                yield from _build(child, parent)
             return
     elif isinstance(box, boxes.MarginBox):
         # Build tree for margin boxes but don’t link it to main tree. It ensures that
         # marked content is mapped in document and removed from list. It could be
         # included in tree as Artifact, but that’s only allowed in PDF 2.0.
         for child in box.children:
-            tuple(_build_box_tree(
-                child, parent, pdf, page_number, nums, annotations, tags))
+            tuple(_build(child, parent))
         return
     elif tag in ('TD', 'TH'):
         # Ignore anonymous blocks created for table cells.
         if parent['S'] in (b'/TD', b'/TH'):
             tag = 'NonStruct'
     elif tag == 'LI':
-        # Ignore anonymous blocks created for lists and bullets.
-        anonymous_list_element = parent['S'] == b'/LI'
-        anonymous_li_child = parent['S'] == b'/LBody'
-        dl_item = box.element_tag in ('dt', 'dd')
-        no_bullet_li = box.element_tag == 'li' and (
-            'list-item' not in box.style['display'] or
-            box.style['list_style_type'] == 'none')
-        if anonymous_list_element:
-            # Store as list item body.
+        if parent['S'] == b'/LI':
+            # Child of list item.
             tag = 'LBody'
-        elif anonymous_li_child:
-            # Store as non struct list item body child.
+        elif parent['S'] == b'/LBody':
+            # TODO: Anonymous child of list item, could return children instead.
             tag = 'NonStruct'
-        elif dl_item or no_bullet_li:
-            # Wrap in list item.
-            tag = 'LBody'
+        else:
+            # Wrap marker and list body in list item.
             parent = pydyf.Dictionary({
                 'Type': '/StructElem',
                 'S': b'/LI',
@@ -178,10 +174,15 @@ def _build_box_tree(box, parent, pdf, page_number, nums, annotations, tags):
                 'P': parent.reference,
             })
             pdf.add_object(parent)
-            children = _build_box_tree(
-                box, parent, pdf, page_number, nums, annotations, tags)
-            for child in children:
-                parent['K'].append(child.reference)
+            has_marker = (
+                box.children and box.children[0].element is not None and
+                box.children[0].element_tag == 'li::marker')
+            if has_marker:
+                children = _build(box.children[0], parent)
+                parent['K'].extend([child.reference for child in children])
+                box = box.copy_with_children(box.children[1:])
+            children = _build(box, parent)
+            parent['K'].extend([child.reference for child in children])
             yield parent
             return
 
@@ -194,6 +195,12 @@ def _build_box_tree(box, parent, pdf, page_number, nums, annotations, tags):
         'P': parent.reference,
     })
     pdf.add_object(element)
+
+    # Store tag in destination.
+    for anchor in box.style['anchor'], box.bookmark_anchor:
+        if anchor and (destination := destinations.get(anchor)):
+            if 'tag' not in destination:
+                destination['tag'] = element
 
     # Handle special cases.
     if tag == 'Figure':
@@ -234,6 +241,11 @@ def _build_box_tree(box, parent, pdf, page_number, nums, annotations, tags):
         # Store table cell element to map headers to cells later.
         # TODO: don’t use the box to store this.
         box.mark = element
+    elif tag == 'L' and str(version) >= '2.0':  # cast for bytes and None
+        element['A'] = pydyf.Dictionary({
+            'O': '/List',
+            'ListNumbering': '/Ordered' if box.element.tag == 'ol' else '/Unordered',
+        })
 
     # Include link annotations.
     if box.link_annotation:
@@ -302,8 +314,7 @@ def _build_box_tree(box, parent, pdf, page_number, nums, annotations, tags):
                 # new children before the possible grandchildren, for example for
                 # lists.
                 child_index = len(child_parent['K'])
-                child_elements = _build_box_tree(
-                    child, child_parent, pdf, page_number, nums, annotations, tags)
+                child_elements = _build(child, child_parent)
                 child_parent['K'][child_index:child_index] = [
                     element.reference for element in child_elements]
 

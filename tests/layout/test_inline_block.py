@@ -44,7 +44,7 @@ def test_inline_block_sizes():
 
     # First line:
     # White space in-between divs ends up preserved in TextBoxes
-    div_1, _, div_2, _, div_3, _, div_4, _ = line_1.children
+    div_1, _, div_2, _, div_3, _, div_4 = line_1.children
 
     # First div, one ignored space collapsing with next space
     assert div_1.element_tag == 'div'
@@ -66,7 +66,7 @@ def test_inline_block_sizes():
     assert div_4.margin_width() == 30
 
     # Second line:
-    div_5, _ = line_2.children
+    div_5, = line_2.children
 
     # Fifth div, long text, full-width div
     assert div_5.element_tag == 'div'
@@ -74,7 +74,7 @@ def test_inline_block_sizes():
     assert div_5.width == 200
 
     # Third line:
-    div_6, _, div_7, _ = line_3.children
+    div_6, _, div_7 = line_3.children
 
     # Sixth div, empty div with fixed width and height
     assert div_6.element_tag == 'div'

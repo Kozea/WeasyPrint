@@ -43,7 +43,7 @@ def test_bookmarks_1():
     # L_ d
     # e
     assert re.findall(b'/Count ([0-9-]*)', pdf)[-1] == b'5'
-    assert re.findall(b'/Title \\((.*)\\)', pdf) == [
+    assert re.findall(b'/Title \\(([^/]*)\\)', pdf) == [
         b'a', b'b', b'c', b'd', b'e']
 
 
@@ -90,7 +90,7 @@ def test_bookmarks_4():
     #    L_ 9
     # 10
     # L_ 11
-    assert re.findall(b'/Title \\((.*)\\)', pdf) == [
+    assert re.findall(b'/Title \\(([^/]*)\\)', pdf) == [
         str(i).encode() for i in range(1, 12)]
     counts = re.findall(b'/Count ([0-9-]*)', pdf)
     counts.pop(0)  # Page count
@@ -114,7 +114,7 @@ def test_bookmarks_5():
     # 3
     # L_ 4
     #    L_ 5
-    assert re.findall(b'/Title \\((.*)\\)', pdf) == [
+    assert re.findall(b'/Title \\(([^/]*)\\)', pdf) == [
         str(i).encode() for i in range(1, 6)]
     counts = re.findall(b'/Count ([0-9-]*)', pdf)
     counts.pop(0)  # Page count
@@ -145,7 +145,7 @@ def test_bookmarks_6():
     # L_ 7
     #    L_ 8
     # 9
-    assert re.findall(b'/Title \\((.*)\\)', pdf) == [
+    assert re.findall(b'/Title \\(([^/]*)\\)', pdf) == [
         str(i).encode() for i in range(1, 10)]
     counts = re.findall(b'/Count ([0-9-]*)', pdf)
     counts.pop(0)  # Page count
@@ -159,13 +159,13 @@ def test_bookmarks_7():
     # Reference for the next test. zoom=1
     pdf = FakeHTML(string='<h2>a</h2>').write_pdf()
 
-    assert re.findall(b'/Title \\((.*)\\)', pdf) == [b'a']
-    dest, = re.findall(b'/Dest \\[(.*)\\]', pdf)
+    assert re.findall(b'/Title \\(([^/]*)\\)', pdf) == [b'a']
+    dest, = re.findall(b'/D \\[(.*)\\]', pdf)
     y = round(float(dest.strip().split()[-2]))
 
     pdf = FakeHTML(string='<h2>a</h2>').write_pdf(zoom=1.5)
-    assert re.findall(b'/Title \\((.*)\\)', pdf) == [b'a']
-    dest, = re.findall(b'/Dest \\[(.*)\\]', pdf)
+    assert re.findall(b'/Title \\(([^/]*)\\)', pdf) == [b'a']
+    dest, = re.findall(b'/D \\[(.*)\\]', pdf)
     assert round(float(dest.strip().split()[-2])) == 1.5 * y
 
 
@@ -187,7 +187,7 @@ def test_bookmarks_8():
     # |  |_ e
     # |     |_ f
     # g
-    assert re.findall(b'/Title \\((.*)\\)', pdf) == [
+    assert re.findall(b'/Title \\(([^/]*)\\)', pdf) == [
         b'a', b'b', b'c', b'd', b'e', b'f', b'g']
     counts = re.findall(b'/Count ([0-9-]*)', pdf)
     counts.pop(0)  # Page count
@@ -204,7 +204,7 @@ def test_bookmarks_9():
     counts = re.findall(b'/Count ([0-9-]*)', pdf)
     outlines = counts.pop()
     assert outlines == b'1'
-    assert re.findall(b'/Title \\((.*)\\)', pdf) == [b'h1 on page 1']
+    assert re.findall(b'/Title \\(([^/]*)\\)', pdf) == [b'h1 on page 1']
 
 
 @assert_no_logs
@@ -224,7 +224,7 @@ def test_bookmarks_10():
     counts = re.findall(b'/Count ([0-9-]*)', pdf)
     outlines = counts.pop()
     assert outlines == b'2'
-    assert re.findall(b'/Title \\((.*)\\)', pdf) == [b'x', b'x']
+    assert re.findall(b'/Title \\(([^/]*)\\)', pdf) == [b'x', b'x']
 
 
 @assert_no_logs
@@ -246,7 +246,7 @@ def test_bookmarks_11():
     counts = re.findall(b'/Count ([0-9-]*)', pdf)
     outlines = counts.pop()
     assert outlines == b'2'
-    assert re.findall(b'/Title \\((.*)\\)', pdf) == [b'a', b'b']
+    assert re.findall(b'/Title \\(([^/]*)\\)', pdf) == [b'a', b'b']
 
 
 @assert_no_logs
@@ -258,7 +258,7 @@ def test_bookmarks_12():
     counts = re.findall(b'/Count ([0-9-]*)', pdf)
     outlines = counts.pop()
     assert outlines == b'1'
-    assert re.findall(b'/Title \\((.*)\\)', pdf) == [b'a']
+    assert re.findall(b'/Title \\(([^/]*)\\)', pdf) == [b'a']
 
 
 @assert_no_logs
@@ -271,7 +271,7 @@ def test_bookmarks_13():
     counts = re.findall(b'/Count ([0-9-]*)', pdf)
     outlines = counts.pop()
     assert outlines == b'1'
-    assert re.findall(b'/Title \\((.*)\\)', pdf) == [b'a']
+    assert re.findall(b'/Title \\(([^/]*)\\)', pdf) == [b'a']
 
 
 @assert_no_logs
@@ -284,7 +284,7 @@ def test_bookmarks_14():
       <h1> g <span> h </span> i </h1>
     ''').write_pdf()
     assert re.findall(b'/Count ([0-9-]*)', pdf)[-1] == b'4'
-    assert re.findall(b'/Title \\((.*)\\)', pdf) == [
+    assert re.findall(b'/Title \\(([^/]*)\\)', pdf) == [
         b'a', b'b c d', b'e f', b'g h i']
 
 
@@ -296,7 +296,7 @@ def test_bookmarks_15():
       <h1>a</h1>
     ''').write_pdf()
     assert re.findall(b'/Count ([0-9-]*)', pdf)[-1] == b'1'
-    assert re.findall(b'/Title \\((.*)\\)', pdf) == [b'a']
+    assert re.findall(b'/Title \\(([^/]*)\\)', pdf) == [b'a']
     assert b'/XYZ 0 10 0' in pdf
 
 
@@ -348,7 +348,7 @@ def test_links():
     assert subtypes.pop(0) == b'/Link'
     assert b'/Dest (lipsum)' in pdf
     link = re.search(
-        b'\\(lipsum\\) \\[\\d+ 0 R /XYZ ([\\d\\.]+ [\\d\\.]+ [\\d\\.]+)]',
+        b'\\(lipsum\\)[^>]*\\[\\d+ 0 R /XYZ ([\\d\\.]+ [\\d\\.]+ [\\d\\.]+)]',
         pdf).group(1)
     assert [float(number) for number in link.split()] == [0, TOP, 0]
     assert rects.pop(0) == [10, TOP - 100, 10 + 32, TOP - 100 - 20]
@@ -361,7 +361,7 @@ def test_links():
     assert subtypes.pop(0) == b'/Link'
     assert b'/Dest (hello)' in pdf
     link = re.search(
-        b'\\(hello\\) \\[\\d+ 0 R /XYZ ([\\d\\.]+ [\\d\\.]+ [\\d\\.]+)]',
+        b'\\(hello\\)[^>]*\\[\\d+ 0 R /XYZ ([\\d\\.]+ [\\d\\.]+ [\\d\\.]+)]',
         pdf).group(1)
     assert [float(number) for number in link.split()] == [0, TOP - 200, 0]
     assert rects.pop(0) == [0, TOP, RIGHT, TOP - 30]
@@ -376,7 +376,7 @@ def test_sorted_links():
       <a href="#zzz">z</a>
       <a href="#aaa">a</a>
     ''', base_url=BASE_URL).write_pdf()
-    assert b'(zzz) [' in pdf.split(b'(aaa) [')[-1]
+    assert b'(zzz) <' in pdf.split(b'(aaa) [')[-1]
 
 
 @assert_no_logs
@@ -407,7 +407,7 @@ def test_relative_links_internal():
         base_url=None).write_pdf()
     assert b'/Dest (lipsum)' in pdf
     link = re.search(
-        b'\\(lipsum\\) \\[\\d+ 0 R /XYZ ([\\d\\.]+ [\\d\\.]+ [\\d\\.]+)]',
+        b'\\(lipsum\\)[^>]*\\[\\d+ 0 R /XYZ ([\\d\\.]+ [\\d\\.]+ [\\d\\.]+)]',
         pdf).group(1)
     assert [float(number) for number in link.split()] == [0, TOP, 0]
     rect = re.search(
@@ -423,7 +423,7 @@ def test_relative_links_anchors():
         base_url=None).write_pdf()
     assert b'/Dest (lipsum)' in pdf
     link = re.search(
-        b'\\(lipsum\\) \\[\\d+ 0 R /XYZ ([\\d\\.]+ [\\d\\.]+ [\\d\\.]+)]',
+        b'\\(lipsum\\)[^>]*\\[\\d+ 0 R /XYZ ([\\d\\.]+ [\\d\\.]+ [\\d\\.]+)]',
         pdf).group(1)
     assert [float(number) for number in link.split()] == [0, TOP, 0]
     rect = re.search(
@@ -460,7 +460,7 @@ def test_missing_links():
     assert b'/Dest (lipsum)' in pdf
     assert len(logs) == 1
     link = re.search(
-        b'\\(lipsum\\) \\[\\d+ 0 R /XYZ ([\\d\\.]+ [\\d\\.]+ [\\d\\.]+)]',
+        b'\\(lipsum\\)[^>]*\\[\\d+ 0 R /XYZ ([\\d\\.]+ [\\d\\.]+ [\\d\\.]+)]',
         pdf).group(1)
     assert [float(number) for number in link.split()] == [0, TOP - 15, 0]
     rect = re.search(
@@ -481,8 +481,8 @@ def test_anchor_multiple_pages():
         <a href="#lipsum"></a>
       </div>
     ''', base_url=None).write_pdf()
-    first_page, = re.findall(b'/Kids \\[(\\d+) 0 R', pdf)
-    assert b'/Names [(lipsum) [' + first_page in pdf
+    first_page, = re.findall(b'/Kids \\[(\\d+ 0 R)', pdf)
+    assert first_page in re.search(b'/Names \\[\\(lipsum\\) ([^\\]]*)\\]', pdf).group(1)
 
 
 @assert_no_logs
@@ -644,17 +644,6 @@ def test_attachments_no_href():
 
 @assert_no_logs
 def test_attachments_none():
-    pdf = FakeHTML(string='''
-      <title>Test document 3</title>
-      <meta charset="utf-8">
-      <h1>Heading</h1>
-    ''').write_pdf()
-    assert b'Names' not in pdf
-    assert b'Outlines' in pdf
-
-
-@assert_no_logs
-def test_attachments_none_empty():
     pdf = FakeHTML(string='''
       <title>Test document 3</title>
       <meta charset="utf-8">
