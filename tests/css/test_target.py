@@ -224,3 +224,30 @@ def test_target_absolute_non_root():
     text_box, after = inline.children
     assert text_box.text == 'link'
     assert after.children[0].text == '1'
+
+
+def test_target_counter_redraw():
+    # Regression test for #3025.
+    pages = render_pages('''
+      <style>
+        @page { size: 100mm 20mm }
+        body { width: 3ch; font: 10mm/1 monospace }
+        span::after { content: "a " target-counter('#t', page, lower-roman) " " }
+      </style>
+      <span></span><span></span><span></span><strong id="t">t''')
+    assert len(pages) == 4
+    for page in pages[:3]:
+        html, = page.children
+        body, = html.children
+        line1, line2 = body.children
+        span, = line1.children
+        after, = span.children
+        assert after.children[0].text == after.children[0].text == 'a'
+        span, = line2.children
+        after, = span.children
+        assert after.children[0].text == after.children[0].text == 'iv'
+    html, = pages[3].children
+    body, = html.children
+    line, = body.children
+    strong, = line.children
+    assert strong.children[0].text == 't'

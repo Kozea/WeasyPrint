@@ -641,3 +641,25 @@ def test_counter_multiple_extends():
     assert li_6.children[0].children[0].children[0].text == '6. '
     assert li_7.children[0].children[0].children[0].text == '7. '
     assert li_8.children[0].children[0].children[0].text == '8. '
+
+
+def test_page_counter_redraw():
+    # Regression test for #3025.
+    pages = render_pages('''
+      <style>
+        @page { size: 100mm 20mm }
+        body { width: 3ch; font: 10mm/1 monospace }
+        span::after { content: "a " counter(pages, lower-roman) " " }
+      </style>
+      <span></span><span></span><span></span><span></span>''')
+    assert len(pages) == 4
+    for page in pages:
+        html, = page.children
+        body, = html.children
+        line1, line2 = body.children
+        span, = line1.children
+        after, = span.children
+        assert after.children[0].text == after.children[0].text == 'a'
+        span, = line2.children
+        after, = span.children
+        assert after.children[0].text == after.children[0].text == 'iv'

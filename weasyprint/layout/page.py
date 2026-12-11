@@ -973,7 +973,7 @@ def make_pages(context, root_box, html, pages):
     context.rendered_notes = []
     while not i or resume_at is not None or reported_footnotes:
         page_data = context.page_maker[i]
-        if not pages or page_data.content_changed or page_data.pages_wanted:
+        if len(pages) <= i or page_data.content_changed or page_data.pages_wanted:
             PROGRESS_LOGGER.info('Step 5 - Creating layout - Page %d', i + 1)
             page_data.content_changed = page_data.pages_wanted = False
             page_data.anchors, page_data.counters = [], []
