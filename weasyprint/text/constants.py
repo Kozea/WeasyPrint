@@ -530,13 +530,35 @@ FONTCONFIG_STYLE = {
     'oblique': 'oblique',
 }
 FONTCONFIG_STRETCH = {
-    'normal': 'normal',
     'ultra-condensed': 'ultracondensed',
     'extra-condensed': 'extracondensed',
     'condensed': 'condensed',
     'semi-condensed': 'semicondensed',
+    'normal': 'normal',
     'semi-expanded': 'semiexpanded',
     'expanded': 'expanded',
     'extra-expanded': 'extraexpanded',
     'ultra-expanded': 'ultraexpanded',
+}
+
+# OpenType axes
+OPENTYPE_WEIGHT = {
+    'normal': 400,
+    'bold': 700,
+}
+OPENTYPE_STYLE = {
+    'normal': 0,
+    'italic': 1,
+    'oblique': 1,
+}
+OPENTYPE_STRETCH = {
+    'ultra-condensed': 50,
+    'extra-condensed': 62.5,
+    'condensed': 75,
+    'semi-condensed': 87.5,
+    'normal': 100,
+    'semi-expanded': 112.5,
+    'expanded': 125,
+    'extra-expanded': 150,
+    'ultra-expanded': 200,
 }

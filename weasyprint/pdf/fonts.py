@@ -35,8 +35,7 @@ class Font:
         if variations != ffi.NULL:
             self.variations = {
                 part.split('=')[0]: float(part.split('=')[1])
-                for part in ffi.string(variations).decode().split(',')
-                if not part.startswith('WePr=')}
+                for part in ffi.string(variations).decode().split(',')}
         if weight := self.variations.get('weight'):
             self.weight = round(weight)
             pango.pango_font_description_set_weight(description, weight)
@@ -164,7 +163,9 @@ class Font:
                 self.variations['ital'] = int(self.style == 2)
             partial_font = io.BytesIO()
             try:
-                ttfont = instantiateVariableFont(ttfont, self.variations, static=True)
+                variations = {
+                    key: value for key, value in self.variations.items() if key in axes}
+                ttfont = instantiateVariableFont(ttfont, variations, static=True)
                 ttfont.save(partial_font)
             except Exception as exception:
                 LOGGER.warning('Unable to instantiate "%s" variable font', self.family)
