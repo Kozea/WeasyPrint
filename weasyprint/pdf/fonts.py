@@ -163,7 +163,9 @@ class Font:
                 self.variations['ital'] = int(self.style == 2)
             partial_font = io.BytesIO()
             try:
-                ttfont = instantiateVariableFont(ttfont, self.variations, static=True)
+                variations = {
+                    key: value for key, value in self.variations.items() if key in axes}
+                ttfont = instantiateVariableFont(ttfont, variations, static=True)
                 ttfont.save(partial_font)
             except Exception as exception:
                 LOGGER.warning('Unable to instantiate "%s" variable font', self.family)
