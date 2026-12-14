@@ -197,7 +197,10 @@ def _build_box_tree(box, parent, pdf, version, page_number, nums, annotations, t
     pdf.add_object(element)
 
     # Store tag in destination.
-    for anchor in box.style['anchor'], box.bookmark_anchor:
+    anchors = [box.style['anchor']]
+    if box.bookmark_anchor:
+        anchors.append(f'{box.bookmark_anchor}-{page_number}')
+    for anchor in anchors:
         if anchor and (destination := destinations.get(anchor)):
             if 'tag' not in destination:
                 destination['tag'] = element
