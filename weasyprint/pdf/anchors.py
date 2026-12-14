@@ -61,8 +61,13 @@ def add_outlines(pdf, bookmark_tree, destinations=None, parent=None):
     outlines = []
     if destinations is None:
         destinations = {}
+    previous_page_number = None
     for title, (page_number, x, y), children, state in bookmark_tree:
-        anchor = f'-bookmark-{len(destinations)}'
+        if page_number != previous_page_number:
+            bookmark_index = 0
+        anchor = f'-bookmark-{bookmark_index}-{page_number}'
+        previous_page_number = page_number
+        bookmark_index += 1
         destinations[anchor] = {'x': x, 'y': y, 'page_number': page_number}
         outline = pydyf.Dictionary({
             'Title': pydyf.String(title), 'Dest': pydyf.String(anchor)})
