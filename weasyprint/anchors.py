@@ -28,7 +28,7 @@ def rectangle_aabb(matrix, pos_x, pos_y, width, height):
 
 
 def gather_anchors(box, anchors, links, bookmarks, forms, parent_matrix=None,
-                   parent_form=None, parent_link=None):
+                   parent_form=None, link_rectangles=None):
     """Gather anchors and other data related to specific positions in PDF.
 
     Currently finds anchors, links, bookmarks and forms.
@@ -75,13 +75,11 @@ def gather_anchors(box, anchors, links, bookmarks, forms, parent_matrix=None,
     else:
         matrix = parent_matrix
 
-    link = box.link or parent_link
     anchor_name = box.style['anchor']
     bookmark_label = box.bookmark_label
     bookmark_level = box.style['bookmark_level']
     has_bookmark = bookmark_label and bookmark_level != 'none'
-    # 'link' is inherited but redundant on text boxes.
-    has_link = link and not isinstance(box, (boxes.TextBox, boxes.LineBox))
+    has_link = box.link
     # In case of duplicate IDs, only the first is an anchor.
     has_anchor = anchor_name and anchor_name not in anchors
     is_input = box.is_input()
@@ -97,16 +95,19 @@ def gather_anchors(box, anchors, links, bookmarks, forms, parent_matrix=None,
             width, height = box.width, box.height
         else:
             pos_x, pos_y, width, height = box.hit_area()
-        if has_link or is_input:
+        if has_link or is_input or link_rectangles:
             rectangle = rectangle_aabb(matrix, pos_x, pos_y, width, height)
         if has_link:
-            token_type, token_link = link
+            token_type, token_link = box.link
             assert token_type == 'url'
             link_type, target = token_link
             assert isinstance(target, str)
+            link_rectangles = {box: rectangle}
             if link_type == 'external' and box.is_attachment():
                 link_type = 'attachment'
-            links.append((link_type, target, rectangle, box))
+            links.append((link_type, target, link_rectangles, box))
+        elif link_rectangles:
+            link_rectangles[box] = rectangle
         if is_input:
             forms[parent_form].append((box, rectangle))
         if has_bookmark:
@@ -124,7 +125,8 @@ def gather_anchors(box, anchors, links, bookmarks, forms, parent_matrix=None,
 
     for child in box.all_children():
         gather_anchors(
-            child, anchors, links, bookmarks, forms, matrix, parent_form, link)
+            child, anchors, links, bookmarks, forms, matrix, parent_form,
+            link_rectangles)
 
 
 def make_page_bookmark_tree(page, skipped_levels, last_by_depth,

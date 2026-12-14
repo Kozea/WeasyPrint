@@ -127,11 +127,14 @@ def generate_pdf(document, zoom, **options):
 
     # Set properties according to PDF variants
     pdf_tags = options['pdf_tags']
+    pdf_version = options['pdf_version']
     variant = options['pdf_variant']
     if variant:
         variant_function, properties = VARIANTS[variant]
         if 'pdf_tags' in properties:
             pdf_tags = properties['pdf_tags']
+        if 'pdf_version' in properties:
+            pdf_version = properties['pdf_version']
 
     pdf = pydyf.PDF()
     images = {}
@@ -214,7 +217,8 @@ def generate_pdf(document, zoom, **options):
         pdf_pages.append(pdf_page)
 
         add_links(
-            links_and_anchors, matrix, pdf, pdf_page, page_number, destinations, tags)
+            links_and_anchors, matrix, pdf, pdf_page, page_number, destinations, tags,
+            pdf_version)
         add_annotations(
             links_and_anchors[0], matrix, document, pdf, pdf_page, annot_files,
             compress)
@@ -321,7 +325,6 @@ def generate_pdf(document, zoom, **options):
 
     # Add tags
     if pdf_tags:
-        pdf_version = options['pdf_version']
         add_tags(pdf, document, pdf_version, page_streams, destinations, bookmark_tree)
 
     # Add destinations

@@ -20,34 +20,56 @@ from ..urls import URLFetchingError
 MIMETYPES = mimetypes.MimeTypes()
 
 
-def add_links(links_and_anchors, matrix, pdf, page, page_number, destinations, tags):
+def add_link(box, page, pdf, link_target, link_type, tags, rectangle, quad_points=None):
+    box.link_annotation = pydyf.Dictionary({
+        'Type': '/Annot',
+        'Subtype': '/Link',
+        'Rect': pydyf.Array(rectangle),
+        'BS': pydyf.Dictionary({'W': 0}),
+    })
+    if quad_points:
+        box.link_annotation['QuadPoints'] = pydyf.Array(quad_points)
+    if tags is not None:
+        box.link_annotation['Contents'] = pydyf.String(link_target)
+    if link_type == 'internal':
+        box.link_annotation['Dest'] = pydyf.String(link_target)
+    else:
+        box.link_annotation['A'] = pydyf.Dictionary({
+            'Type': '/Action',
+            'S': '/URI',
+            'URI': pydyf.String(link_target),
+        })
+    pdf.add_object(box.link_annotation)
+    if 'Annots' not in page:
+        page['Annots'] = pydyf.Array()
+    page['Annots'].append(box.link_annotation.reference)
+
+
+def add_links(links_and_anchors, matrix, pdf, page, page_number, destinations, tags,
+              pdf_version):
     """Include hyperlinks in given PDF page."""
     links, anchors = links_and_anchors
 
-    for link_type, link_target, rectangle, box in links:
-        x1, y1 = matrix.transform_point(*rectangle[:2])
-        x2, y2 = matrix.transform_point(*rectangle[2:])
-        if link_type in ('internal', 'external'):
-            box.link_annotation = pydyf.Dictionary({
-                'Type': '/Annot',
-                'Subtype': '/Link',
-                'Rect': pydyf.Array([x1, y1, x2, y2]),
-                'BS': pydyf.Dictionary({'W': 0}),
-            })
-            if tags is not None:
-                box.link_annotation['Contents'] = pydyf.String(link_target)
-            if link_type == 'internal':
-                box.link_annotation['Dest'] = pydyf.String(link_target)
-            else:
-                box.link_annotation['A'] = pydyf.Dictionary({
-                    'Type': '/Action',
-                    'S': '/URI',
-                    'URI': pydyf.String(link_target),
-                })
-            pdf.add_object(box.link_annotation)
-            if 'Annots' not in page:
-                page['Annots'] = pydyf.Array()
-            page['Annots'].append(box.link_annotation.reference)
+    for link_type, link_target, link_rectangles, box in links:
+        if link_type not in ('internal', 'external'):
+            continue
+
+        if str(pdf_version) <= '1.5':  # Cast for bytes and None
+            for box, (x1, y1, x2, y2) in link_rectangles.items():
+                rectangle = (
+                    *matrix.transform_point(x1, y1), *matrix.transform_point(x2, y2))
+                add_link(box, page, pdf, link_target, link_type, tags, rectangle)
+        else:
+            quad_points = []
+            for x1, y1, x2, y2 in link_rectangles.values():
+                x1, y1 = matrix.transform_point(x1, y1)
+                x2, y2 = matrix.transform_point(x2, y2)
+                quad_points.extend([x1, y2, x2, y2, x2, y1, x1, y1])
+            rectangle = (
+                min(quad_points[::2]), min(quad_points[1::2]),
+                max(quad_points[::2]), max(quad_points[1::2]))
+            add_link(
+                box, page, pdf, link_target, link_type, tags, rectangle, quad_points)
 
     for anchor in anchors:
         anchor_name, x, y = anchor
