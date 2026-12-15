@@ -307,7 +307,7 @@ def test_links_none():
 
 
 @assert_no_logs
-def test_links():
+def test_links_15():
     pdf = FakeHTML(string='''
       <style>
         body { margin: 0; font-size: 10pt; line-height: 2 }
@@ -323,7 +323,7 @@ def test_links():
         <a style="display: block; page-break-before: always; height: 30pt"
            href="#hel%6Co"></a>a
       </p>
-    ''', base_url=BASE_URL).write_pdf()
+    ''', base_url=BASE_URL).write_pdf(pdf_version='1.5')
 
     uris = re.findall(b'/URI \\((.*)\\)', pdf)
     types = re.findall(b'/S (/\\w*)', pdf)
@@ -365,6 +365,69 @@ def test_links():
         pdf).group(1)
     assert [float(number) for number in link.split()] == [0, TOP - 200, 0]
     assert rects.pop(0) == [0, TOP, RIGHT, TOP - 30]
+
+
+@assert_no_logs
+def test_links_17():
+    pdf = FakeHTML(string='''
+      <style>
+        body { margin: 0; font-size: 10pt; line-height: 2 }
+        p { display: block; height: 90pt; margin: 0 0 10pt 0 }
+        img { width: 30pt; vertical-align: top }
+      </style>
+      <p><a href=" https://weasy\nprint.org\t"><img src=pattern.png></a></p>
+      <p style="padding: 0 10pt"><a
+         href="#lipsum"><img style="border: solid 1pt"
+                             src=pattern.png></a></p>
+      <p id=hello>Hello, World</p>
+      <p id=lipsum>
+        <a style="display: block; page-break-before: always; height: 30pt"
+           href="#hel%6Co"></a>a
+      </p>
+    ''', base_url=BASE_URL).write_pdf(pdf_version='1.7')
+
+    uris = re.findall(b'/URI \\((.*)\\)', pdf)
+    types = re.findall(b'/S (/\\w*)', pdf)
+    subtypes = re.findall(b'/Subtype (/\\w*)', pdf)
+    rects = [
+        [float(number) for number in match.split()] for match in
+        re.findall(b'/Rect \\[(' + b' '.join(4 * [b'[\\d\\.]+']) + b')\\]', pdf)]
+    quad_points = [
+        [float(number) for number in match.split()] for match in
+        re.findall(b'/QuadPoints \\[([\\d\\. ]+)\\]', pdf)]
+
+    # 1. 30pt wide (like the image), 20pt high (like line-height)
+    # 2. The image itself, 30*30pt
+    assert uris.pop(0) == b'https://weasyprint.org'
+    assert subtypes.pop(0) == b'/Link'
+    assert types.pop(0) == b'/URI'
+    assert rects.pop(0) == [0, TOP - 30, 30, TOP]
+    assert quad_points.pop(0) == [
+        0, TOP - 20, 30, TOP - 20, 30, TOP, 0, TOP,
+        0, TOP - 30, 30, TOP - 30, 30, TOP, 0, TOP]
+
+    # 1. 32pt wide (image + 2 * 1pt of border), 20pt high
+    # 2. The image itself, 32*32pt
+    assert subtypes.pop(0) == b'/Link'
+    assert b'/Dest (lipsum)' in pdf
+    link = re.search(
+        b'\\(lipsum\\)[^>]*\\[\\d+ 0 R /XYZ ([\\d\\.]+ [\\d\\.]+ [\\d\\.]+)]',
+        pdf).group(1)
+    assert [float(number) for number in link.split()] == [0, TOP, 0]
+    assert rects.pop(0) == [10, TOP - 100 - 32, 10 + 32, TOP - 100]
+    assert quad_points.pop(0) == [
+        10, TOP - 100 - 20, 10 + 32, TOP - 100 - 20, 10 + 32, TOP - 100, 10, TOP - 100,
+        10, TOP - 100 - 32, 10 + 32, TOP - 100 - 32, 10 + 32, TOP - 100, 10, TOP - 100]
+
+    # 100% wide (block), 30pt high
+    assert subtypes.pop(0) == b'/Link'
+    assert b'/Dest (hello)' in pdf
+    link = re.search(
+        b'\\(hello\\)[^>]*\\[\\d+ 0 R /XYZ ([\\d\\.]+ [\\d\\.]+ [\\d\\.]+)]',
+        pdf).group(1)
+    assert [float(number) for number in link.split()] == [0, TOP - 200, 0]
+    assert rects.pop(0) == [0, TOP - 30, RIGHT, TOP]
+    assert quad_points.pop(0) == [0, TOP - 30, RIGHT, TOP - 30, RIGHT, TOP, 0, TOP]
 
 
 @assert_no_logs
@@ -456,7 +519,7 @@ def test_missing_links():
           <a href="#lipsum"></a>
           <a href="#missing" id="lipsum"></a>
           <a href=""></a>a
-        ''', base_url=None).write_pdf()
+        ''', base_url=None).write_pdf(pdf_version='1.5')
     assert b'/Dest (lipsum)' in pdf
     assert len(logs) == 1
     link = re.search(

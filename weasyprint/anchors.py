@@ -89,7 +89,7 @@ def gather_anchors(box, anchors, links, bookmarks, forms, parent_matrix=None,
         if parent_form not in forms:
             forms[parent_form] = []
 
-    if has_bookmark or has_link or has_anchor or is_input:
+    if has_bookmark or has_link or has_anchor or is_input or link_rectangles:
         if is_input:
             pos_x, pos_y = box.content_box_x(), box.content_box_y()
             width, height = box.width, box.height
