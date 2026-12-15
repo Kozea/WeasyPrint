@@ -80,7 +80,7 @@ def add_tags(pdf, document, version, page_streams, destinations, bookmark_tree):
         pdf.catalog['Lang'] = pydyf.String()
 
 
-def _get_pdf_tag(tag):
+def _get_pdf_tag(tag, pdf_version):
     """Get PDF tag corresponding to HTML tag."""
     if tag is None:
         return 'NonStruct'
@@ -88,10 +88,16 @@ def _get_pdf_tag(tag):
         return 'Div'
     elif tag == 'a':
         return 'Link'
+    elif tag == 'em':
+        return 'Em' if str(pdf_version) > '2.0' else 'Span'
+    elif tag == 'strong':
+        return 'Strong' if str(pdf_version) > '2.0' else 'Span'
     elif tag == 'span':
         return 'Span'
-    elif tag == 'main':
+    elif tag in ('header', 'footer', 'main', 'figure'):
         return 'Part'
+    elif tag == 'aside':
+        return 'Aside' if str(pdf_version) > '2.0' else 'Part'
     elif tag == 'article':
         return 'Art'
     elif tag == 'section':
@@ -136,7 +142,7 @@ def _build_box_tree(box, parent, pdf, version, page_number, nums, annotations, t
         box = box._box
 
     element_tag = None if box.element is None else box.element_tag
-    tag = _get_pdf_tag(element_tag)
+    tag = _get_pdf_tag(element_tag, version)
 
     # Handle special cases.
     if element_tag in ('html', 'body') or isinstance(box, boxes.PageBox):
