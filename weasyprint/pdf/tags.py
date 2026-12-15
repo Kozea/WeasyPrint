@@ -86,8 +86,7 @@ def _get_pdf_tag(tag):
         return 'NonStruct'
     elif tag == 'div':
         return 'Div'
-    elif tag.split(':')[0] == 'a':
-        # Links and link pseudo elements create link annotations.
+    elif tag == 'a':
         return 'Link'
     elif tag == 'span':
         return 'Span'
