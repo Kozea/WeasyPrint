@@ -356,7 +356,7 @@ def add_annotations(links, matrix, document, pdf, page, annot_files, compress):
     # links and coalesce link shapes that originate from the same HTML
     # link. This would give a feeling similiar to what browsers do with
     # links that span multiple lines.
-    for link_type, annot_target, rectangle, box in links:
+    for link_type, annot_target, rectangles, box in links:
         if link_type != 'attachment':
             continue
         if annot_target not in annot_files:
@@ -374,28 +374,28 @@ def add_annotations(links, matrix, document, pdf, page, annot_files, compress):
         annot_file = annot_files[annot_target]
         if annot_file is None:
             continue
-        rectangle = (
-            *matrix.transform_point(*rectangle[:2]),
-            *matrix.transform_point(*rectangle[2:]))
-        stream = pydyf.Stream([], {
-            'Type': '/XObject',
-            'Subtype': '/Form',
-            'BBox': pydyf.Array(rectangle),
-        }, compress)
-        pdf.add_object(stream)
-        annot = pydyf.Dictionary({
-            'Type': '/Annot',
-            'Rect': pydyf.Array(rectangle),
-            'Subtype': '/FileAttachment',
-            'T': pydyf.String(),
-            'FS': annot_file.reference,
-            'AP': pydyf.Dictionary({'N': stream.reference}),
-            'AS': '/N',
-        })
-        pdf.add_object(annot)
-        if 'Annots' not in page:
-            page['Annots'] = pydyf.Array()
-        page['Annots'].append(annot.reference)
+        for x1, y1, x2, y2 in rectangles.values():
+            rectangle = (
+                *matrix.transform_point(x1, y1), *matrix.transform_point(x2, y2))
+            stream = pydyf.Stream([], {
+                'Type': '/XObject',
+                'Subtype': '/Form',
+                'BBox': pydyf.Array(rectangle),
+            }, compress)
+            pdf.add_object(stream)
+            annot = pydyf.Dictionary({
+                'Type': '/Annot',
+                'Rect': pydyf.Array(rectangle),
+                'Subtype': '/FileAttachment',
+                'T': pydyf.String(),
+                'FS': annot_file.reference,
+                'AP': pydyf.Dictionary({'N': stream.reference}),
+                'AS': '/N',
+            })
+            pdf.add_object(annot)
+            if 'Annots' not in page:
+                page['Annots'] = pydyf.Array()
+            page['Annots'].append(annot.reference)
 
 
 def write_pdf_attachment(pdf, attachment, compress):

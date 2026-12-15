@@ -169,24 +169,18 @@ def _png_size(png_bytes):
 def _round_meta(pages):
     """Eliminate errors of floating point arithmetic for metadata."""
     for page in pages:
-        anchors = page.anchors
-        for anchor_name, (x1, y1, x2, y2) in anchors.items():
-            anchors[anchor_name] = (
+        for anchor_name, (x1, y1, x2, y2) in page.anchors.items():
+            page.anchors[anchor_name] = (
                 round(x1, 6), round(y1, 6),
                 round(x2, 6), round(y2, 6))
-        links = page.links
-        for i, link in enumerate(links):
-            link_type, target, rectangle, box = link
-            pos_x, pos_y, width, height = rectangle
-            link = (
-                link_type, target,
-                (round(pos_x, 6), round(pos_y, 6),
-                 round(width, 6), round(height, 6)),
-                box)
-            links[i] = link
-        bookmarks = page.bookmarks
-        for i, (level, label, (pos_x, pos_y), state) in enumerate(bookmarks):
-            bookmarks[i] = (
+        for link in page.links:
+            link_type, target, rectangles, box = link
+            for box, (pos_x, pos_y, width, height) in rectangles.items():
+                rectangles[box] = (
+                    round(pos_x, 6), round(pos_y, 6),
+                    round(width, 6), round(height, 6))
+        for i, (level, label, (pos_x, pos_y), state) in enumerate(page.bookmarks):
+            page.bookmarks[i] = (
                 level, label, (round(pos_x, 6), round(pos_y, 6)), state)
 
 
@@ -1051,8 +1045,8 @@ def test_assert_bookmarks(html, expected_by_page, expected_tree, round):
 
 def simplify_links(links):
     return [
-        (link_type, link_target, rectangle)
-        for link_type, link_target, rectangle, box in links]
+        (link_type, link_target, tuple(rectangles.values()))
+        for link_type, link_target, rectangles, box in links]
 
 
 def assert_links(html, links, anchors, resolved_links, base_url=BASE_URL, warnings=(),
@@ -1093,27 +1087,24 @@ def test_links_1():
         </p>
     ''', [
         [
-            ('external', 'https://weasyprint.org', (0, 0, 30, 20)),
-            ('external', 'https://weasyprint.org', (0, 0, 30, 30)),
-            ('internal', 'lipsum', (10, 100, 42, 120)),
-            ('internal', 'lipsum', (10, 100, 42, 132))
+            ('external', 'https://weasyprint.org', ((0, 0, 30, 20), (0, 0, 30, 30))),
+            ('internal', 'lipsum', ((10, 100, 42, 120), (10, 100, 42, 132))),
         ],
-        [('internal', 'hello', (0, 0, 200, 30))],
+        [('internal', 'hello', ((0, 0, 200, 30),))],
     ], [
         {'hello': (0, 200, 200, 290)},
         {'lipsum': (0, 0, 200, 90)}
     ], [
         (
             [
-                ('external', 'https://weasyprint.org', (0, 0, 30, 20)),
-                ('external', 'https://weasyprint.org', (0, 0, 30, 30)),
-                ('internal', 'lipsum', (10, 100, 42, 120)),
-                ('internal', 'lipsum', (10, 100, 42, 132))
+                ('external', 'https://weasyprint.org', (
+                    (0, 0, 30, 20), (0, 0, 30, 30))),
+                ('internal', 'lipsum', ((10, 100, 42, 120), (10, 100, 42, 132))),
             ],
             [('hello', 0, 200)],
         ),
         (
-            [('internal', 'hello', (0, 0, 200, 30))],
+            [('internal', 'hello', ((0, 0, 200, 30),))],
             [('lipsum', 0, 0)]),
     ])
 
@@ -1125,9 +1116,9 @@ def test_links_2():
             <body style="width: 200px">
             <a href="../lipsum/é_%E9" style="display: block; margin: 10px 5px">
         ''', [[('external', 'https://weasyprint.org/foo/lipsum/%C3%A9_%E9',
-                (5, 10, 195, 10))]],
+                ((5, 10, 195, 10),))]],
         [{}], [([('external', 'https://weasyprint.org/foo/lipsum/%C3%A9_%E9',
-                  (5, 10, 195, 10))], [])],
+                  ((5, 10, 195, 10),))], [])],
         base_url='https://weasyprint.org/foo/bar/')
 
 
@@ -1138,9 +1129,9 @@ def test_links_3():
             <body style="width: 200px">
             <a href="../lipsum/é_%E9" style="display: block; margin: 10px 5px">
         ''', [[('external', 'https://weasyprint.org/foo/lipsum/%C3%A9_%E9',
-                (5, 10, 195, 10))]],
+                ((5, 10, 195, 10),))]],
         [{}], [([('external', 'https://weasyprint.org/foo/lipsum/%C3%A9_%E9',
-                  (5, 10, 195, 10))], [])],
+                  ((5, 10, 195, 10),))], [])],
         base_url='https://weasyprint.org/foo/bar/')
 
 
@@ -1151,8 +1142,8 @@ def test_links_4():
         '''
             <body style="width: 200px">
             <a href="../lipsum" style="display: block; margin: 10px 5px">
-        ''', [[('external', '../lipsum', (5, 10, 195, 10))]], [{}],
-        [([('external', '../lipsum', (5, 10, 195, 10))], [])],
+        ''', [[('external', '../lipsum', ((5, 10, 195, 10),))]], [{}],
+        [([('external', '../lipsum', ((5, 10, 195, 10),))], [])],
         base_url=None)
 
 
@@ -1166,11 +1157,11 @@ def test_links_6():
                 style="display: block; margin: 10px 5px"></a>
             <a href="https://weasyprint.org/" style="display: block"></a>
         ''', [[
-            ('internal', 'lipsum', (5, 10, 195, 10)),
-            ('external', 'https://weasyprint.org/', (0, 10, 200, 10))]],
+            ('internal', 'lipsum', ((5, 10, 195, 10),)),
+            ('external', 'https://weasyprint.org/', ((0, 10, 200, 10),))]],
         [{'lipsum': (5, 10, 195, 10)}],
-        [([('internal', 'lipsum', (5, 10, 195, 10)),
-           ('external', 'https://weasyprint.org/', (0, 10, 200, 10))],
+        [([('internal', 'lipsum', ((5, 10, 195, 10),)),
+           ('external', 'https://weasyprint.org/', ((0, 10, 200, 10),))],
           [('lipsum', 5, 10)])],
         base_url=None)
 
@@ -1182,9 +1173,9 @@ def test_links_7():
             <body style="width: 200px">
             <a href="#lipsum" style="display: block; margin: 10px 5px" id="lipsum">
         ''',
-        [[('internal', 'lipsum', (5, 10, 195, 10))]],
+        [[('internal', 'lipsum', ((5, 10, 195, 10),))]],
         [{'lipsum': (5, 10, 195, 10)}],
-        [([('internal', 'lipsum', (5, 10, 195, 10))], [('lipsum', 5, 10)])],
+        [([('internal', 'lipsum', ((5, 10, 195, 10),))], [('lipsum', 5, 10)])],
         base_url=None)
 
 
@@ -1197,13 +1188,12 @@ def test_links_8():
                 <a href="#lipsum"></a>
                 <a href="#missing" id="lipsum"></a>
         ''',
-        [[('internal', 'lipsum', (0, 0, 200, 15)),
-          ('internal', 'missing', (0, 15, 200, 30))]],
+        [[('internal', 'lipsum', ((0, 0, 200, 15),)),
+          ('internal', 'missing', ((0, 15, 200, 30),))]],
         [{'lipsum': (0, 15, 200, 30)}],
-        [([('internal', 'lipsum', (0, 0, 200, 15))], [('lipsum', 0, 15)])],
+        [([('internal', 'lipsum', ((0, 0, 200, 15),))], [('lipsum', 0, 15)])],
         base_url=None,
-        warnings=[
-            'ERROR: No anchor #missing for internal URI reference'])
+        warnings=['ERROR: No anchor #missing for internal URI reference'])
 
 
 @assert_no_logs
@@ -1214,9 +1204,9 @@ def test_links_9():
             <a href="#lipsum" id="lipsum" style="display: block; height: 20px;
                 transform: rotate(90deg) scale(2)">
         ''',
-        [[('internal', 'lipsum', (30, 10, 70, 210))]],
+        [[('internal', 'lipsum', ((30, 10, 70, 210),))]],
         [{'lipsum': (70, 10, 30, 210)}],
-        [([('internal', 'lipsum', (30, 10, 70, 210))], [('lipsum', 70, 10)])],
+        [([('internal', 'lipsum', ((30, 10, 70, 210),))], [('lipsum', 70, 10)])],
         round=True)
 
 
@@ -1228,8 +1218,8 @@ def test_links_10():
             <body style="width: 200px">
             <a rel=attachment href="pattern.png" download="wow.png"
                 style="display: block; margin: 10px 5px">
-        ''', [[('attachment', 'pattern.png', (5, 10, 195, 10))]],
-        [{}], [([('attachment', 'pattern.png', (5, 10, 195, 10))], [])],
+        ''', [[('attachment', 'pattern.png', ((5, 10, 195, 10),))]],
+        [{}], [([('attachment', 'pattern.png', ((5, 10, 195, 10),))], [])],
         base_url=None)
 
 
@@ -1254,8 +1244,8 @@ def test_links_12():
             <a href="https://weasyprint.org"
                style="display: block; margin: 10px 5px">
         ''',
-        [[('external', 'https://weasyprint.org', (5, 10, 195, 10))]], [{}],
-        [([('external', 'https://weasyprint.org', (5, 10, 195, 10))], [])],
+        [[('external', 'https://weasyprint.org', ((5, 10, 195, 10),))]], [{}],
+        [([('external', 'https://weasyprint.org', ((5, 10, 195, 10),))], [])],
         base_url='https://weasyprint.org')
 
 
@@ -1268,8 +1258,8 @@ def test_links_flex_item():
             <div style="display: flex">
               <a href="https://weasyprint.org" style="width: 10px; height: 10px">
         ''',
-        [[('external', 'https://weasyprint.org', (0, 0, 10, 10))]], [{}],
-        [([('external', 'https://weasyprint.org', (0, 0, 10, 10))], [])],
+        [[('external', 'https://weasyprint.org', ((0, 0, 10, 10),))]], [{}],
+        [([('external', 'https://weasyprint.org', ((0, 0, 10, 10),))], [])],
         base_url='https://weasyprint.org')
 
 
@@ -1282,8 +1272,8 @@ def test_links_grid_item():
             <div style="display: grid">
               <a href="https://weasyprint.org" style="height: 10px">
         ''',
-        [[('external', 'https://weasyprint.org', (0, 0, 200, 10))]], [{}],
-        [([('external', 'https://weasyprint.org', (0, 0, 200, 10))], [])],
+        [[('external', 'https://weasyprint.org', ((0, 0, 200, 10),))]], [{}],
+        [([('external', 'https://weasyprint.org', ((0, 0, 200, 10),))], [])],
         base_url='https://weasyprint.org')
 
 
