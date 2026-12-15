@@ -337,7 +337,7 @@ class Document:
         if variant := options['pdf_variant']:
             _, properties = VARIANTS[variant]
             for key, value in tuple(options.items()):
-                if value is None and key in properties:
+                if not value and key in properties:
                     options[key] = properties[key]
 
         pdf = generate_pdf(self, zoom, **options)
