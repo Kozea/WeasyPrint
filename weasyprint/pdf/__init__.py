@@ -124,17 +124,9 @@ def generate_pdf(document, zoom, **options):
     PROGRESS_LOGGER.info('Step 6 - Creating PDF')
 
     compress = not options['uncompressed_pdf']
-
-    # Set properties according to PDF variants
     pdf_tags = options['pdf_tags']
     pdf_version = options['pdf_version']
-    variant = options['pdf_variant']
-    if variant:
-        variant_function, properties = VARIANTS[variant]
-        if 'pdf_tags' in properties:
-            pdf_tags = properties['pdf_tags']
-        if 'pdf_version' in properties:
-            pdf_version = properties['pdf_version']
+    pdf_variant = options['pdf_variant']
 
     pdf = pydyf.PDF()
     images = {}
@@ -354,7 +346,7 @@ def generate_pdf(document, zoom, **options):
     elif document.color_profiles:
         color_profile = next(iter(document.color_profiles.values()))
     if color_profile:
-        subtype = '/GTS_PDFA1' if variant and 'pdf/a' in variant else '/GTS_PDFX'
+        subtype = '/GTS_PDFA1' if 'pdf/a' in (pdf_variant or '') else '/GTS_PDFX'
         intents = pydyf.Dictionary({'Type': '/OutputIntent', 'S': subtype})
         intents['OutputConditionIdentifier'] = pydyf.String(color_profile.name)
         intents['Info'] = pydyf.String(color_profile.name)
@@ -362,7 +354,8 @@ def generate_pdf(document, zoom, **options):
         pdf.catalog['OutputIntents'] = pydyf.Array([intents])
 
     # Apply PDF variants functions
-    if variant:
+    if pdf_variant:
+        variant_function, _ = VARIANTS[pdf_variant]
         variant_function(pdf, document, page_streams, attachments, compress)
 
     return pdf
