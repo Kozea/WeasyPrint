@@ -16,7 +16,8 @@ from ..urls import fetch
 
 from .constants import (  # isort:skip
     CAPS_KEYS, EAST_ASIAN_KEYS, FONTCONFIG_STRETCH, FONTCONFIG_STYLE, FONTCONFIG_WEIGHT,
-    LIGATURE_KEYS, NUMERIC_KEYS, PANGO_STRETCH, PANGO_STYLE, PANGO_VARIANT)
+    LIGATURE_KEYS, NUMERIC_KEYS, OPENTYPE_STRETCH, OPENTYPE_STYLE, OPENTYPE_WEIGHT,
+    PANGO_STRETCH, PANGO_STYLE, PANGO_VARIANT)
 from .ffi import (  # isort:skip
     FROM_UNITS, TO_UNITS, ffi, fontconfig, gobject, harfbuzz, harfbuzz_vector, pango,
     pangoft2, unicode_to_char_p)
@@ -199,21 +200,31 @@ class FontConfiguration:
             # Prepend, as replacing the font family breaks Pango, see #2510.
             edit = SubElement(match, 'edit', name='family', mode='prepend')
             SubElement(edit, 'string').text = rule_descriptors['font_family']
-            # Add custom variation to get unique font description, see #3005.
-            edit = SubElement(match, 'edit', name='fontvariations', mode=mode)
-            SubElement(edit, 'string').text = f'WePr={int(config_digest[:10], base=16)}'
+            # Add custom variation to get unique font description, see #3005. Also store
+            # registered OpenType axes so that matching variable fonts have the
+            # corresponding features selected, see #3054.
+            variations = {'WePr': int(config_digest[:10], base=16)}
             if 'font_style' in rule_descriptors:
+                style = rule_descriptors['font_style']
                 edit = SubElement(match, 'edit', name='slant', mode=mode)
-                text = FONTCONFIG_STYLE[rule_descriptors['font_style']]
+                text = FONTCONFIG_STYLE[style]
                 SubElement(edit, 'const').text = text
+                variations['ital'] = OPENTYPE_STYLE[style]
             if 'font_weight' in rule_descriptors:
+                weight = rule_descriptors['font_weight']
                 edit = SubElement(match, 'edit', name='weight', mode=mode)
-                integer = FONTCONFIG_WEIGHT[rule_descriptors['font_weight']]
+                integer = FONTCONFIG_WEIGHT[weight]
                 SubElement(edit, 'int').text = str(integer)
+                variations['wght'] = OPENTYPE_WEIGHT.get(weight, weight)
             if 'font_stretch' in rule_descriptors:
+                stretch = rule_descriptors['font_stretch']
                 edit = SubElement(match, 'edit', name='width', mode=mode)
-                text = FONTCONFIG_STRETCH[rule_descriptors['font_stretch']]
+                text = FONTCONFIG_STRETCH[stretch]
                 SubElement(edit, 'const').text = text
+                variations['wdth'] = OPENTYPE_STRETCH[stretch]
+            edit = SubElement(match, 'edit', name='fontvariations', mode=mode)
+            SubElement(edit, 'string').text = ','.join(
+                f'{key}={value}' for key, value in variations.items())
             descriptors = {
                 rules[0][0].replace('-', '_'): rules[0][1] for rules in
                 rule_descriptors.get('font_variant', [])}
