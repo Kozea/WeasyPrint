@@ -808,7 +808,7 @@ class TableColumnGroupBox(ParentBox):
             from ..html import parse_integer
 
             span = parse_integer(self.element.get('span'))
-            return max(span, 1) if span is not None else 1
+            return min(max(span, 1), 1000) if span is not None else 1
 
 
 # Not really a parent box, but pretending to be removes some corner cases.
@@ -842,7 +842,7 @@ class TableColumnBox(ParentBox):
         from ..html import parse_integer
 
         span = parse_integer(self.element.get('span'))
-        return max(span, 1) if span is not None else 1
+        return min(max(span, 1), 1000) if span is not None else 1
 
 
 class TableCellBox(BlockContainerBox):
@@ -860,9 +860,9 @@ class TableCellBox(BlockContainerBox):
         from ..html import parse_integer
 
         colspan = parse_integer(self.element.get('colspan'))
-        self.colspan = max(colspan, 1) if colspan is not None else 1
+        self.colspan = min(max(colspan, 1), 1000) if colspan is not None else 1
         rowspan = parse_integer(self.element.get('rowspan'))
-        self.rowspan = max(rowspan, 0) if rowspan is not None else 1
+        self.rowspan = min(max(rowspan, 0), 65534) if rowspan is not None else 1
 
 
 class TableCaptionBox(BlockBox):
