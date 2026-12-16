@@ -2,6 +2,7 @@
 
 import io
 import re
+from functools import cached_property
 from hashlib import md5
 from math import ceil
 
@@ -22,7 +23,6 @@ class Font:
     def __init__(self, pango_font, description, font_size):
         self.hb_font = pango.pango_font_get_hb_font(pango_font)
         self.hb_face = get_pango_font_hb_face(pango_font)
-        self.file_content = get_hb_object_data(self.hb_face)
         self.index = harfbuzz.hb_face_get_index(self.hb_face)
 
         self.font_size = font_size
@@ -123,6 +123,10 @@ class Font:
             self.flags += 2 ** (7 - 1)  # Italic
         if b'Serif' in name.split(' '):
             self.flags += 2 ** (2 - 1)  # Serif
+
+    @cached_property
+    def file_content(self):
+        return get_hb_object_data(self.hb_face)
 
     def get_unused_glyph_id(self, codepoint):
         """Get a glyph id that’s not used in the font, for given Unicode codepoint."""
@@ -275,8 +279,7 @@ class Font:
 
         # Store new font.
         if hb_face:
-            file_content = get_hb_object_data(hb_face)
-            if file_content:
+            if file_content := get_hb_object_data(hb_face):
                 self.file_content = file_content
                 return
 
