@@ -68,9 +68,8 @@ def bounding_box_path(svg, node, font_size):
     path_data = normalize(path_data)
 
     bounding_box = EMPTY_BOUNDING_BOX
-    previous_x = 0
-    previous_y = 0
-    letter = 'M'    # Move as default
+    previous_x, previous_y = 0, 0
+    letter = 'M'  # Move as default
     while path_data:
         path_data = path_data.strip()
         if path_data.split(' ', 1)[0] in PATH_LETTERS:
@@ -142,8 +141,7 @@ def bounding_box_path(svg, node, font_size):
                 x += previous_x
 
             # Extend bounding box with coordinate
-            bounding_box = extend_bounding_box(
-                bounding_box, ((x, previous_y),))
+            bounding_box = extend_bounding_box(bounding_box, ((x, previous_y),))
             previous_x = x
 
         elif letter in 'lLmMtT':
@@ -173,8 +171,7 @@ def bounding_box_path(svg, node, font_size):
                 y += previous_y
 
             # Extend bounding box with coordinates
-            bounding_box = extend_bounding_box(
-                bounding_box, ((x1, y1), (x, y)))
+            bounding_box = extend_bounding_box(bounding_box, ((x1, y1), (x, y)))
             previous_x = x
             previous_y = y
 
@@ -188,9 +185,13 @@ def bounding_box_path(svg, node, font_size):
                 y += previous_y
 
             # Extend bounding box with coordinate
-            bounding_box = extend_bounding_box(
-                bounding_box, ((previous_x, y),))
+            bounding_box = extend_bounding_box(bounding_box, ((previous_x, y),))
             previous_y = y
+
+        elif letter in 'zZ':
+            # End of path
+            if path_data.split(' ', 1)[0] not in PATH_LETTERS:
+                break
 
         path_data = path_data.strip()
 

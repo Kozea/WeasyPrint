@@ -40,8 +40,7 @@ def path(svg, node, font_size):
 
         if last_letter in (None, 'm', 'M', 'z', 'Z'):
             first_path_point = None
-        if letter not in (None, 'm', 'M', 'z', 'Z') and (
-                first_path_point is None):
+        if letter not in (None, 'm', 'M', 'z', 'Z') and first_path_point is None:
             first_path_point = current_point
 
         if letter in 'aA':
@@ -249,8 +248,7 @@ def path(svg, node, font_size):
                 x3 += x
                 y2 += y
                 y3 += y
-            node.vertices.append((
-                atan2(y1 - y2, x1 - x2), atan2(y3 - y2, x3 - x2)))
+            node.vertices.append((atan2(y1 - y2, x1 - x2), atan2(y3 - y2, x3 - x2)))
             svg.stream.curve_to(x1, y1, x2, y2, x3, y3)
             current_point = x3, y3
 
@@ -266,11 +264,13 @@ def path(svg, node, font_size):
             svg.stream.line_to(old_x, y)
             current_point = old_x, y
 
-        elif letter in 'zZ' and first_path_point:
+        elif letter in 'zZ':
             # End of path
-            node.vertices.append(None)
-            svg.stream.close()
-            current_point = first_path_point
+            string = ''
+            if first_path_point:
+                node.vertices.append(None)
+                svg.stream.close()
+                current_point = first_path_point
 
         if letter not in 'zZ':
             node.vertices.append(current_point)

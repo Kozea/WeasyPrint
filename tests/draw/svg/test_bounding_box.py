@@ -412,3 +412,23 @@ def test_bounding_box_use_opacity(assert_pixels):
         <use href="#rect" opacity="0.5" x="10" y="10" />
       </svg>
     ''')
+
+
+@assert_no_logs
+def test_svg_wrong_z_path(assert_pixels):
+    # Regression test for #2974.
+    assert_pixels('''
+        _____
+        _____
+        _____
+        _____
+        _____
+    ''', '''
+      <style>
+        @page { size: 5px }
+        svg { display: block }
+      </style>
+      <svg xmlns="http://www.w3.org/2000/svg">
+        <path opacity="0.5" d="M 0 0 z 1"/>
+      </svg>
+    ''')
