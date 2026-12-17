@@ -473,17 +473,15 @@ def paint_mask(svg, node, mask, font_size):
 
     mask.attrib['x'] = size(mask.get('x', '-10%'), font_size, width_ref)
     mask.attrib['y'] = size(mask.get('y', '-10%'), font_size, height_ref)
-    mask.attrib['height'] = size(
-        mask.get('height', '120%'), font_size, height_ref)
-    mask.attrib['width'] = size(
-        mask.get('width', '120%'), font_size, width_ref)
+    mask.attrib['height'] = size(mask.get('height', '120%'), font_size, height_ref)
+    mask.attrib['width'] = size(mask.get('width', '120%'), font_size, width_ref)
 
     if mask.get('maskUnits') == 'userSpaceOnUse':
         x, y = mask.get('x'), mask.get('y')
         width, height = mask.get('width'), mask.get('height')
         mask.attrib['viewBox'] = f'{x} {y} {width} {height}'
     else:
-        x, y = 0, 0
+        x, y = svg.point(node.get('x'), node.get('y'), font_size)
         width, height = width_ref, height_ref
 
     svg_stream = svg.stream
