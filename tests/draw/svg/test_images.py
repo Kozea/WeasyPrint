@@ -284,6 +284,28 @@ def test_image_image(assert_pixels):
 
 
 @assert_no_logs
+def test_image_image_mask(assert_pixels):
+    assert_pixels('''
+        s___
+        _BBB
+        _BBB
+        ____
+    ''', '''
+      <style>
+        @page { size: 4px 4px }
+        svg { display: block }
+      </style>
+      <svg width="4px" height="4px" xmlns="http://www.w3.org/2000/svg">
+        <mask id="mask">
+          <rect x="1" y="1" width="3" height="2" fill="white"/>
+          <rect x="0" y="0" width="1" height="1" fill="gray"/>
+        </mask>
+        <image mask="url(#mask)" xlink:href="%s" width="4" height="4" />
+      </svg>
+    ''' % path2url(resource_path('pattern.png')))
+
+
+@assert_no_logs
 def test_image_image_rendering(assert_pixels):
     assert_pixels('''
         rrBBBBBB
