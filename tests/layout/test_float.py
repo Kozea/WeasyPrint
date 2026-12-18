@@ -995,6 +995,6 @@ def test_float_display_inherit():
     html, = page1.children
     body, = html.children
     line, = body.children
-    span, text = line.children
+    span, = line.children
     em, = span.children
     assert em.position_x == 85
