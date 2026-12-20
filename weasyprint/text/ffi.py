@@ -107,6 +107,7 @@ ffi.cdef('''
     // Pango
 
     typedef unsigned int guint;
+    typedef uint8_t guint8;
     typedef int gint;
     typedef char gchar;
     typedef gint gboolean;
@@ -203,27 +204,22 @@ ffi.cdef('''
         PANGO_DIRECTION_NEUTRAL
     } PangoDirection;
 
-    typedef struct GSList {
-       gpointer data;
-       struct GSList *next;
-    } GSList;
-
     typedef struct {
-        void *shape_engine;
-        void *lang_engine;
-        PangoFont *font;
-        guint level;
-        guint gravity;
-        guint flags;
-        guint script;
-        PangoLanguage *language;
-        GSList *extra_attrs;
+        gpointer shape_engine;
+        gpointer lang_engine;
+        PangoFont* font;
+        guint8 level;
+        guint8 gravity;
+        guint8 flags;
+        guint8 script;
+        PangoLanguage* language;
+        gpointer extra_attrs;
     } PangoAnalysis;
 
     typedef struct {
-        gint offset;
-        gint length;
-        gint num_chars;
+        int offset;
+        int length;
+        int num_chars;
         PangoAnalysis analysis;
     } PangoItem;
 
@@ -235,43 +231,46 @@ ffi.cdef('''
 
     typedef struct {
         guint is_cluster_start : 1;
+        guint is_color : 1;
+        guint unsafe_to_break : 1;
+        guint unsafe_to_concat : 1;
     } PangoGlyphVisAttr;
 
     typedef struct {
-        PangoGlyph         glyph;
+        PangoGlyph glyph;
         PangoGlyphGeometry geometry;
-        PangoGlyphVisAttr  attr;
+        PangoGlyphVisAttr attr;
     } PangoGlyphInfo;
 
     typedef struct {
-        gint num_glyphs;
-        PangoGlyphInfo *glyphs;
-        gint *log_clusters;
+        int num_glyphs;
+        PangoGlyphInfo* glyphs;
+        int* log_clusters;
     } PangoGlyphString;
 
     typedef struct {
-        PangoItem        *item;
-        PangoGlyphString *glyphs;
+        PangoItem* item;
+        PangoGlyphString* glyphs;
     } PangoGlyphItem;
 
     typedef struct GSListRuns {
-       PangoGlyphItem    *data;
-       struct GSListRuns *next;
+       PangoGlyphItem* data;
+       struct GSListRuns* next;
     } GSListRuns;
 
     typedef struct {
-        const PangoAttrClass *klass;
+        const PangoAttrClass* klass;
         guint start_index;
         guint end_index;
     } PangoAttribute;
 
     typedef struct {
-        PangoLayout *layout;
-        gint         start_index;
-        gint         length;
-        GSListRuns  *runs;
-        guint        is_paragraph_start : 1;
-        guint        resolved_dir : 3;
+        PangoLayout* layout;
+        gint start_index;
+        gint length;
+        GSListRuns* runs;
+        guint is_paragraph_start : 1;
+        guint resolved_dir : 3;
     } PangoLayoutLine;
 
     typedef struct  {
@@ -304,105 +303,103 @@ ffi.cdef('''
     void g_object_unref (gpointer object);
     void g_type_init (void);
 
-    PangoLayout * pango_layout_new (PangoContext *context);
-    void pango_layout_set_width (PangoLayout *layout, int width);
-    PangoAttrList * pango_layout_get_attributes (PangoLayout *layout);
-    void pango_layout_set_attributes (PangoLayout *layout, PangoAttrList *attrs);
-    void pango_layout_set_text (PangoLayout *layout, const char *text, int length);
-    void pango_layout_set_tabs (PangoLayout *layout, PangoTabArray *tabs);
+    PangoLayout* pango_layout_new (PangoContext* context);
+    void pango_layout_set_width (PangoLayout* layout, int width);
+    PangoAttrList* pango_layout_get_attributes (PangoLayout* layout);
+    void pango_layout_set_attributes (PangoLayout* layout, PangoAttrList* attrs);
+    void pango_layout_set_text (PangoLayout* layout, const char* text, int length);
+    void pango_layout_set_tabs (PangoLayout* layout, PangoTabArray* tabs);
     void pango_layout_set_font_description (
-        PangoLayout *layout, const PangoFontDescription *desc);
-    void pango_layout_set_wrap (PangoLayout *layout, PangoWrapMode wrap);
-    void pango_layout_set_single_paragraph_mode (PangoLayout *layout, gboolean setting);
-    void pango_layout_set_ellipsize (PangoLayout *layout, PangoEllipsizeMode ellipsize);
-    void pango_layout_set_auto_dir (PangoLayout *layout, gboolean auto_dir);
-    int pango_layout_get_baseline (PangoLayout *layout);
+        PangoLayout* layout, const PangoFontDescription* desc);
+    void pango_layout_set_wrap (PangoLayout* layout, PangoWrapMode wrap);
+    void pango_layout_set_single_paragraph_mode (PangoLayout* layout, gboolean setting);
+    void pango_layout_set_ellipsize (PangoLayout* layout, PangoEllipsizeMode ellipsize);
+    void pango_layout_set_auto_dir (PangoLayout* layout, gboolean auto_dir);
+    int pango_layout_get_baseline (PangoLayout* layout);
     void pango_layout_line_get_extents (
-        PangoLayoutLine *line, PangoRectangle *ink_rect, PangoRectangle *logical_rect);
-    PangoLayoutLine * pango_layout_get_line_readonly (PangoLayout *layout, int line);
+        PangoLayoutLine* line, PangoRectangle* ink_rect, PangoRectangle* logical_rect);
+    PangoLayoutLine* pango_layout_get_line_readonly (PangoLayout* layout, int line);
     const PangoLogAttr* pango_layout_get_log_attrs_readonly (
         PangoLayout* layout, gint* n_attrs);
 
-    hb_font_t * pango_font_get_hb_font (PangoFont *font);
+    hb_font_t* pango_font_get_hb_font (PangoFont* font);
 
-    PangoFontDescription * pango_font_description_new (void);
-    void pango_font_description_free (PangoFontDescription *desc);
-    PangoFontMap* pango_font_get_font_map (PangoFont* font);
+    PangoFontDescription* pango_font_description_new (void);
+    void pango_font_description_free (PangoFontDescription* desc);
 
     void pango_font_description_set_family (
-        PangoFontDescription *desc, const char *family);
+        PangoFontDescription* desc, const char *family);
     void pango_font_description_set_style (
-        PangoFontDescription *desc, PangoStyle style);
+        PangoFontDescription* desc, PangoStyle style);
     void pango_font_description_set_stretch (
-        PangoFontDescription *desc, PangoStretch stretch);
+        PangoFontDescription* desc, PangoStretch stretch);
     void pango_font_description_set_weight (
-        PangoFontDescription *desc, PangoWeight weight);
+        PangoFontDescription* desc, PangoWeight weight);
     void pango_font_description_set_absolute_size (
-        PangoFontDescription *desc, double size);
+        PangoFontDescription* desc, double size);
     void pango_font_description_set_variations (
         PangoFontDescription* desc, const char* variations);
     void pango_font_description_set_variant (
         PangoFontDescription* desc, PangoVariant variant);
 
-    PangoStyle pango_font_description_get_style (const PangoFontDescription *desc);
+    PangoStyle pango_font_description_get_style (const PangoFontDescription* desc);
     const char* pango_font_description_get_variations (
         const PangoFontDescription* desc);
     PangoWeight pango_font_description_get_weight (const PangoFontDescription* desc);
-    int pango_font_description_get_size (PangoFontDescription *desc);
+    int pango_font_description_get_size (PangoFontDescription* desc);
 
     void pango_font_description_unset_fields (
         PangoFontDescription* desc, PangoFontMask to_unset);
 
-    char * pango_font_description_to_string (const PangoFontDescription *desc);
+    char* pango_font_description_to_string (const PangoFontDescription* desc);
 
-    PangoFontDescription * pango_font_describe_with_absolute_size (PangoFont *font);
-    const char * pango_font_description_get_family (const PangoFontDescription *desc);
-    guint pango_font_description_hash (const PangoFontDescription *desc);
+    PangoFontDescription* pango_font_describe_with_absolute_size (PangoFont* font);
+    const char* pango_font_description_get_family (const PangoFontDescription* desc);
+    guint pango_font_description_hash (const PangoFontDescription* desc);
 
-    PangoContext * pango_font_map_create_context (PangoFontMap *fontmap);
+    PangoContext* pango_font_map_create_context (PangoFontMap* fontmap);
     PangoFont* pango_font_map_load_font (
         PangoFontMap* fontmap, PangoContext* context, const PangoFontDescription* desc);
 
-    PangoFontMetrics * pango_context_get_metrics (
-        PangoContext *context, const PangoFontDescription *desc,
-        PangoLanguage *language);
-    PangoFontMetrics * pango_font_get_metrics (
-        PangoFont *font, PangoLanguage *language);
+    PangoFontMetrics* pango_context_get_metrics (
+        PangoContext* context, const PangoFontDescription* desc,
+        PangoLanguage* language);
+    PangoFontMetrics* pango_font_get_metrics (PangoFont* font, PangoLanguage* language);
     void pango_font_metrics_unref (PangoFontMetrics *metrics);
     int pango_font_metrics_get_ascent (PangoFontMetrics *metrics);
     int pango_font_metrics_get_descent (PangoFontMetrics *metrics);
-    int pango_font_metrics_get_underline_thickness (PangoFontMetrics *metrics);
-    int pango_font_metrics_get_underline_position (PangoFontMetrics *metrics);
-    int pango_font_metrics_get_strikethrough_thickness (PangoFontMetrics *metrics);
-    int pango_font_metrics_get_strikethrough_position (PangoFontMetrics *metrics);
+    int pango_font_metrics_get_underline_thickness (PangoFontMetrics* metrics);
+    int pango_font_metrics_get_underline_position (PangoFontMetrics* metrics);
+    int pango_font_metrics_get_strikethrough_thickness (PangoFontMetrics* metrics);
+    int pango_font_metrics_get_strikethrough_position (PangoFontMetrics* metrics);
     void pango_font_get_glyph_extents (
-        PangoFont *font, PangoGlyph glyph, PangoRectangle *ink_rect,
-        PangoRectangle *logical_rect);
+        PangoFont* font, PangoGlyph glyph, PangoRectangle* ink_rect,
+        PangoRectangle* logical_rect);
 
     void pango_context_set_round_glyph_positions (
-        PangoContext *context, gboolean round_positions);
+        PangoContext* context, gboolean round_positions);
 
-    PangoAttrList * pango_attr_list_new (void);
-    void pango_attr_list_unref (PangoAttrList *list);
-    void pango_attr_list_insert (PangoAttrList *list, PangoAttribute *attr);
-    void pango_attr_list_change (PangoAttrList *list, PangoAttribute *attr);
-    PangoAttribute * pango_attr_font_features_new (const gchar *features);
-    PangoAttribute * pango_attr_letter_spacing_new (int letter_spacing);
-    PangoAttribute * pango_attr_insert_hyphens_new (gboolean insert_hyphens);
+    PangoAttrList* pango_attr_list_new (void);
+    void pango_attr_list_unref (PangoAttrList* list);
+    void pango_attr_list_insert (PangoAttrList* list, PangoAttribute* attr);
+    void pango_attr_list_change (PangoAttrList* list, PangoAttribute* attr);
+    PangoAttribute* pango_attr_font_features_new (const gchar* features);
+    PangoAttribute* pango_attr_letter_spacing_new (int letter_spacing);
+    PangoAttribute* pango_attr_insert_hyphens_new (gboolean insert_hyphens);
 
-    PangoTabArray * pango_tab_array_new_with_positions (
+    PangoTabArray* pango_tab_array_new_with_positions (
         gint size, gboolean positions_in_pixels, PangoTabAlign first_alignment,
         gint first_position, ...);
-    void pango_tab_array_free (PangoTabArray *tab_array);
+    void pango_tab_array_free (PangoTabArray* tab_array);
 
-    PangoLanguage * pango_language_from_string (const char *language);
-    PangoLanguage * pango_language_get_default (void);
-    void pango_context_set_language (PangoContext *context, PangoLanguage *language);
-    void pango_context_set_base_dir (PangoContext *context, PangoDirection direction);
+    PangoLanguage* pango_language_from_string (const char* language);
+    PangoLanguage* pango_language_get_default (void);
+    void pango_context_set_language (PangoContext* context, PangoLanguage* language);
+    void pango_context_set_base_dir (PangoContext* context, PangoDirection direction);
 
     void pango_get_log_attrs (
-        const char *text, int length, int level, PangoLanguage *language,
-        PangoLogAttr *log_attrs, int attrs_len);
+        const char* text, int length, int level, PangoLanguage* language,
+        PangoLogAttr* log_attrs, int attrs_len);
 
 
     // FontConfig
