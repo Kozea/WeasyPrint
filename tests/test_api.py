@@ -659,7 +659,7 @@ def test_to_unicode_rtl_ligature():
     stdout = _run(
         '--uncompressed-pdf -e utf-8 - -',
         f'<div style="font-family: { SANS_FONTS }">لا'.encode())
-    assert b'<06270644>' in stdout
+    assert b'<06440627>' in stdout
 
 
 @assert_no_logs

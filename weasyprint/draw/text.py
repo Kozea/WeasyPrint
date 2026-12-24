@@ -192,15 +192,12 @@ def draw_first_line(stream, textbox, text_overflow, block_ellipsis, matrix):
                 # Get positions of the glyph in the UTF-8 string.
                 offset = glyph_item.item.offset
                 t1 = clusters[i]
-                if rtl := glyph_item.item.analysis.level % 2:
+                if glyph_item.item.analysis.level % 2:  # rtl
                     t2 = glyph_item.item.length if i == 0 else clusters[i-1]
                 else:
                     t2 = glyph_item.item.length if i == num_glyphs-1 else clusters[i+1]
                 utf8_text = utf8_text or textbox.pango_layout.text.encode()
-                glyph_text = utf8_text[offset+t1:offset+t2].decode()
-                if rtl:
-                    glyph_text = reversed(glyph_text)
-                font.to_unicode[glyph_id] = glyph_text
+                font.to_unicode[glyph_id] = utf8_text[offset+t1:offset+t2].decode()
 
             # Set horizontal and vertical offsets.
             offset = glyph_info.geometry.x_offset / font_size
