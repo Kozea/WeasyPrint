@@ -317,7 +317,9 @@ def generate_pdf(document, zoom, **options):
 
     # Add tags
     if pdf_tags:
-        add_tags(pdf, document, pdf_version, page_streams, destinations, bookmark_tree)
+        add_tags(
+            pdf, document, pdf_version, page_streams, destinations, bookmark_tree,
+            matrix)
 
     # Add destinations
     if destinations:

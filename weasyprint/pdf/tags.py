@@ -10,7 +10,7 @@ from ..layout.absolute import AbsolutePlaceholder
 from ..logger import LOGGER
 
 
-def add_tags(pdf, document, version, page_streams, destinations, bookmark_tree):
+def add_tags(pdf, document, version, page_streams, destinations, bookmark_tree, matrix):
     """Add tag tree to the document."""
 
     # Add root structure.
@@ -56,7 +56,7 @@ def add_tags(pdf, document, version, page_streams, destinations, bookmark_tree):
         # Map page box content.
         elements = _build_box_tree(
             page_box, structure_document, pdf, version, page_number, page_nums,
-            annotations, tags, destinations)
+            annotations, tags, destinations, matrix)
         for element in elements:
             structure_document['K'].append(element.reference)
         assert not tags
@@ -130,12 +130,12 @@ def _get_pdf_tag(tag, pdf_version):
 
 
 def _build_box_tree(box, parent, pdf, version, page_number, nums, annotations, tags,
-                    destinations):
+                    destinations, matrix):
     """Recursively build tag tree for given box and yield children."""
 
     _build = partial(
         _build_box_tree, pdf=pdf, version=version, page_number=page_number, nums=nums,
-        annotations=annotations, tags=tags, destinations=destinations)
+        annotations=annotations, tags=tags, destinations=destinations, matrix=matrix)
 
     # Special case for absolute elements.
     if isinstance(box, AbsolutePlaceholder):
@@ -215,6 +215,8 @@ def _build_box_tree(box, parent, pdf, version, page_number, nums, annotations, t
         # Add extra data for images.
         x1, y1 = box.content_box_x(), box.content_box_y()
         x2, y2 = x1 + box.width, y1 + box.height
+        x1, y1 = matrix.transform_point(x1, y1)
+        x2, y2 = matrix.transform_point(x2, y2)
         element['A'] = pydyf.Dictionary({
             'O': '/Layout',
             'BBox': pydyf.Array((x1, y1, x2, y2)),
