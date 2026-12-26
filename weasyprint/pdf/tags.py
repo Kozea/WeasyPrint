@@ -119,8 +119,6 @@ def _get_pdf_tag(tag):
         return 'Figure'
     elif tag in ('caption', 'figcaption'):
         return 'Caption'
-    elif tag == 'form':
-        return 'Form'
     else:
         return 'NonStruct'
 
