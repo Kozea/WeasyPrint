@@ -809,7 +809,7 @@ def test_reported_footnote_repagination():
     a, = line1.children
     assert a.children[0].text == 'a'
     assert a.children[1].children[0].text == '2'
-    b, footnote_call, _ = line2.children
+    b, footnote_call = line2.children
     assert b.text == 'bb'
     assert footnote_call.children[0].text == '1'
 

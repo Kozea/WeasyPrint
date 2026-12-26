@@ -59,20 +59,20 @@ class Page:
         #: * ``'internal'``: ``target`` is an anchor name (see
         #:   :attr:`Page.anchors`).
         #:   The anchor might be defined in another page,
-        #:   in multiple pages (in which case the first occurence is used),
+        #:   in multiple pages (in which case the first occurrence is used),
         #:   or not at all.
         #: * ``'attachment'``: ``target`` is an absolute URL and points
         #:   to a resource to attach to the document.
         self.links = []
 
         #: The :obj:`dict` mapping each anchor name to its target, an
-        #: ``(x, y)`` point in CSS pixels from the top-left of the page.
+        #: ``(x1, y1, x2, y2)`` rectangle in CSS pixels from the top-left of the page.
         self.anchors = {}
 
         #: The :obj:`dict` mapping form elements to a list
         #: of ``(element, attributes, rectangle)`` :obj:`tuples <tuple>`.
         #: A ``rectangle`` is ``(x, y, width, height)``, in CSS
-        #: pixels from the top-left of the page. ``atributes`` is a
+        #: pixels from the top-left of the page. ``attributes`` is a
         #: :obj:`dict` of HTML tag attributes and values.
         #: The key ``None`` will contain inputs that are not part of a form.
         self.forms = {None: []}
@@ -337,7 +337,7 @@ class Document:
         if variant := options['pdf_variant']:
             _, properties = VARIANTS[variant]
             for key, value in tuple(options.items()):
-                if value is None and key in properties:
+                if not value and key in properties:
                     options[key] = properties[key]
 
         pdf = generate_pdf(self, zoom, **options)

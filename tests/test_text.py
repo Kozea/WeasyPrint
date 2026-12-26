@@ -495,12 +495,12 @@ def test_text_align_justify_no_break_between_children():
     paragraph, = body.children
     line_1, line_2 = paragraph.children
 
-    span_1, space_1, span_2, space_2 = line_1.children
+    span_1, space_1, span_2 = line_1.children
     assert span_1.position_x == 0
     assert span_2.position_x == 6 * 16  # 1 character + 5 spaces
     assert line_1.width == 7 * 16  # 7em
 
-    span_1, span_2, space_1, span_3, space_2 = line_2.children
+    span_1, span_2, space_1, span_3 = line_2.children
     assert span_1.position_x == 0
     assert span_2.position_x == 3 * 16  # 3 characters
     assert span_3.position_x == 5 * 16  # (3 + 1) characters + 1 space

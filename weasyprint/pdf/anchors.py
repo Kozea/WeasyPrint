@@ -20,53 +20,82 @@ from ..urls import URLFetchingError
 MIMETYPES = mimetypes.MimeTypes()
 
 
-def add_links(links_and_anchors, matrix, pdf, page, names, tags):
+def add_link(box, page, pdf, link_target, link_type, tags, rectangle, quad_points=None):
+    box.link_annotation = pydyf.Dictionary({
+        'Type': '/Annot',
+        'Subtype': '/Link',
+        'Rect': pydyf.Array(rectangle),
+        'BS': pydyf.Dictionary({'W': 0}),
+    })
+    if quad_points:
+        box.link_annotation['QuadPoints'] = pydyf.Array(quad_points)
+    if tags is not None:
+        box.link_annotation['Contents'] = pydyf.String(link_target)
+    if link_type == 'internal':
+        box.link_annotation['Dest'] = pydyf.String(link_target)
+    else:
+        box.link_annotation['A'] = pydyf.Dictionary({
+            'Type': '/Action',
+            'S': '/URI',
+            'URI': pydyf.String(link_target),
+        })
+    pdf.add_object(box.link_annotation)
+    if 'Annots' not in page:
+        page['Annots'] = pydyf.Array()
+    page['Annots'].append(box.link_annotation.reference)
+
+
+def add_links(links_and_anchors, matrix, pdf, page, page_number, destinations, tags,
+              pdf_version):
     """Include hyperlinks in given PDF page."""
     links, anchors = links_and_anchors
 
-    for link_type, link_target, rectangle, box in links:
-        x1, y1 = matrix.transform_point(*rectangle[:2])
-        x2, y2 = matrix.transform_point(*rectangle[2:])
-        if link_type in ('internal', 'external'):
-            box.link_annotation = pydyf.Dictionary({
-                'Type': '/Annot',
-                'Subtype': '/Link',
-                'Rect': pydyf.Array([x1, y1, x2, y2]),
-                'BS': pydyf.Dictionary({'W': 0}),
-            })
-            if tags is not None:
-                box.link_annotation['Contents'] = pydyf.String(link_target)
-            if link_type == 'internal':
-                box.link_annotation['Dest'] = pydyf.String(link_target)
-            else:
-                box.link_annotation['A'] = pydyf.Dictionary({
-                    'Type': '/Action',
-                    'S': '/URI',
-                    'URI': pydyf.String(link_target),
-                })
-            pdf.add_object(box.link_annotation)
-            if 'Annots' not in page:
-                page['Annots'] = pydyf.Array()
-            page['Annots'].append(box.link_annotation.reference)
+    for link_type, link_target, link_rectangles, box in links:
+        if link_type not in ('internal', 'external'):
+            continue
+
+        if str(pdf_version) <= '1.5':  # Cast for bytes and None
+            for box, (x1, y1, x2, y2) in link_rectangles.items():
+                rectangle = (
+                    *matrix.transform_point(x1, y1), *matrix.transform_point(x2, y2))
+                add_link(box, page, pdf, link_target, link_type, tags, rectangle)
+        else:
+            quad_points = []
+            for x1, y1, x2, y2 in link_rectangles.values():
+                x1, y1 = matrix.transform_point(x1, y1)
+                x2, y2 = matrix.transform_point(x2, y2)
+                quad_points.extend([x1, y2, x2, y2, x2, y1, x1, y1])
+            rectangle = (
+                min(quad_points[::2]), min(quad_points[1::2]),
+                max(quad_points[::2]), max(quad_points[1::2]))
+            add_link(
+                box, page, pdf, link_target, link_type, tags, rectangle, quad_points)
 
     for anchor in anchors:
         anchor_name, x, y = anchor
         x, y = matrix.transform_point(x, y)
-        names.append([
-            anchor_name, pydyf.Array([page.reference, '/XYZ', x, y, 0])])
+        destinations[anchor_name] = {'x': x, 'y': y, 'page_number': page_number}
 
 
-def add_outlines(pdf, bookmarks, parent=None):
+def add_outlines(pdf, bookmark_tree, destinations=None, parent=None):
     """Include bookmark outlines in PDF."""
-    count = len(bookmarks)
+    count = len(bookmark_tree)
     outlines = []
-    for title, (page, x, y), children, state in bookmarks:
-        destination = pydyf.Array((pdf.page_references[page], '/XYZ', x, y, 0))
+    if destinations is None:
+        destinations = {}
+    previous_page_number = None
+    for title, (page_number, x, y), children, state in bookmark_tree:
+        if page_number != previous_page_number:
+            bookmark_index = 0
+        anchor = f'-bookmark-{bookmark_index}-{page_number}'
+        previous_page_number = page_number
+        bookmark_index += 1
+        destinations[anchor] = {'x': x, 'y': y, 'page_number': page_number}
         outline = pydyf.Dictionary({
-            'Title': pydyf.String(title), 'Dest': destination})
+            'Title': pydyf.String(title), 'Dest': pydyf.String(anchor)})
         pdf.add_object(outline)
         children_outlines, children_count = add_outlines(
-            pdf, children, parent=outline)
+            pdf, children, destinations, parent=outline)
         outline['Count'] = children_count
         if state == 'closed':
             outline['Count'] *= -1
@@ -93,7 +122,7 @@ def add_outlines(pdf, bookmarks, parent=None):
             outline['Parent'] = outlines_dictionary.reference
         pdf.catalog['Outlines'] = outlines_dictionary.reference
 
-    return outlines, count
+    return (outlines, count) if parent else destinations
 
 
 def _get_human_name(form, element, input_name):
@@ -327,7 +356,7 @@ def add_annotations(links, matrix, document, pdf, page, annot_files, compress):
     # links and coalesce link shapes that originate from the same HTML
     # link. This would give a feeling similiar to what browsers do with
     # links that span multiple lines.
-    for link_type, annot_target, rectangle, box in links:
+    for link_type, annot_target, rectangles, box in links:
         if link_type != 'attachment':
             continue
         if annot_target not in annot_files:
@@ -345,28 +374,28 @@ def add_annotations(links, matrix, document, pdf, page, annot_files, compress):
         annot_file = annot_files[annot_target]
         if annot_file is None:
             continue
-        rectangle = (
-            *matrix.transform_point(*rectangle[:2]),
-            *matrix.transform_point(*rectangle[2:]))
-        stream = pydyf.Stream([], {
-            'Type': '/XObject',
-            'Subtype': '/Form',
-            'BBox': pydyf.Array(rectangle),
-        }, compress)
-        pdf.add_object(stream)
-        annot = pydyf.Dictionary({
-            'Type': '/Annot',
-            'Rect': pydyf.Array(rectangle),
-            'Subtype': '/FileAttachment',
-            'T': pydyf.String(),
-            'FS': annot_file.reference,
-            'AP': pydyf.Dictionary({'N': stream.reference}),
-            'AS': '/N',
-        })
-        pdf.add_object(annot)
-        if 'Annots' not in page:
-            page['Annots'] = pydyf.Array()
-        page['Annots'].append(annot.reference)
+        for x1, y1, x2, y2 in rectangles.values():
+            rectangle = (
+                *matrix.transform_point(x1, y1), *matrix.transform_point(x2, y2))
+            stream = pydyf.Stream([], {
+                'Type': '/XObject',
+                'Subtype': '/Form',
+                'BBox': pydyf.Array(rectangle),
+            }, compress)
+            pdf.add_object(stream)
+            annot = pydyf.Dictionary({
+                'Type': '/Annot',
+                'Rect': pydyf.Array(rectangle),
+                'Subtype': '/FileAttachment',
+                'T': pydyf.String(),
+                'FS': annot_file.reference,
+                'AP': pydyf.Dictionary({'N': stream.reference}),
+                'AS': '/N',
+            })
+            pdf.add_object(annot)
+            if 'Annots' not in page:
+                page['Annots'] = pydyf.Array()
+            page['Annots'].append(annot.reference)
 
 
 def write_pdf_attachment(pdf, attachment, compress):
