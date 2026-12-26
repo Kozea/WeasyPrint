@@ -564,6 +564,10 @@ class SVG:
             concrete_width = self.concrete_width
             concrete_height = self.concrete_height
 
+        # Apply mask
+        if mask := self.masks.get(parse_url(node.get('mask')).fragment):
+            paint_mask(self, node, mask, opacity)
+
         # Draw node
         if node.visible and node.tag in TAGS:
             with suppress(PointError):
@@ -578,10 +582,6 @@ class SVG:
         # Restore concrete and inner size of root svg tag
         if node.tag == 'svg':
             self.tree.set_svg_size(self, concrete_width, concrete_height)
-
-        # Apply mask
-        if mask := self.masks.get(parse_url(node.get('mask')).fragment):
-            paint_mask(self, node, mask, opacity)
 
         # Fill and stroke
         if call_fill_stroke:
