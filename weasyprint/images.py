@@ -10,7 +10,7 @@ from pathlib import Path
 from xml.etree import ElementTree
 
 import pydyf
-from PIL import EpsImagePlugin, ExifTags, Image, ImageFile, ImageOps
+from PIL import EpsImagePlugin, ExifTags, Image, ImageOps
 from tinycss2.color5 import parse_color
 
 from . import DEFAULT_OPTIONS
@@ -18,9 +18,6 @@ from .layout.percent import percentage
 from .logger import LOGGER
 from .svg import SVG
 from .urls import URLFetchingError, fetch
-
-# Don’t crash when converting truncated images
-ImageFile.LOAD_TRUNCATED_IMAGES = True
 
 # Don’t use Ghostscript to render possibly dangerous EPS files.
 EpsImagePlugin.gs_binary = False
