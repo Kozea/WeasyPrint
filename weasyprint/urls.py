@@ -135,7 +135,7 @@ def get_link(url, base_url):
             try:
                 parsed = urlsplit(uri)
             except ValueError:
-                LOGGER.warning('Malformed URL: %s', uri)
+                LOGGER.warning('Malformed URL: %s', uri[:1000])
             else:
                 try:
                     parsed_base = urlsplit(base_url)

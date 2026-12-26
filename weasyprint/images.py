@@ -333,7 +333,7 @@ def get_image_from_uri(cache, url_fetcher, options, url, forced_mime_type=None,
                     raise ImageLoadingError from raster_exception
 
     except (URLFetchingError, ImageLoadingError) as exception:
-        LOGGER.error('Failed to load image at %r: %s', url, exception)
+        LOGGER.error('Failed to load image at %r: %s', url[:1000], exception)
         LOGGER.debug('Error while loading image:', exc_info=exception)
         image = None
 

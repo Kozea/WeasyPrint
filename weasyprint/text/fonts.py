@@ -170,7 +170,7 @@ class FontConfiguration:
                 with fetch(url_fetcher, url) as response:
                     font = response.read()
             except Exception as exception:
-                LOGGER.debug('Failed to load font at %r (%s)', url, exception)
+                LOGGER.debug('Failed to load font at %r (%s)', url[:1000], exception)
                 continue
 
             # Store font content.
@@ -256,7 +256,7 @@ class FontConfiguration:
             if font_added:
                 return pangoft2.pango_fc_font_map_config_changed(
                     ffi.cast('PangoFcFontMap *', self.font_map))
-            LOGGER.debug('Failed to load font at %r', url)
+            LOGGER.debug('Failed to load font at %r', url[:1000])
         LOGGER.warning('Font-face %r cannot be loaded', rule_descriptors['font_family'])
 
     def __del__(self):
