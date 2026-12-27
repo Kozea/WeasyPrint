@@ -1072,9 +1072,11 @@ def grid_layout(context, box, bottom_space, skip_stack, containing_block,
     # TODO: Support safe/unsafe.
     justify_content = set(box.style['justify_content'])
     x = box.content_box_x()
-    free_width = max(0, box.width - sum(size for size, _ in columns_sizes))
-    columns_positions = []
     columns_number = len(columns_sizes)
+    columns_width = sum(size for size, _ in columns_sizes)
+    gaps_width = (columns_number - 1) * column_gap
+    free_width = max(0, box.width - columns_width - gaps_width)
+    columns_positions = []
     if justify_content & {'center'}:
         x += free_width / 2
         for size, _ in columns_sizes:

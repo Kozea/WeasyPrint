@@ -2126,3 +2126,30 @@ def test_grid_split_float_child():
     assert article.position_y == 0
     assert article.height == 4
     div1, div2 = article.children
+
+
+@assert_no_logs
+@pytest.mark.parametrize(('justify_content', 'x1', 'x2'), [
+    ('center', 30, 90),
+    ('start', 0, 60),
+    ('end', 60, 120),
+    ('space-around', 15, 105),
+    ('space-between', 0, 120),
+    ('space-evenly', 20, 100),
+])
+def test_grid_justify_gap(justify_content, x1, x2):
+    # Regression test for #3045.
+    page, = render_pages('''
+      <article style="display: grid; gap: 30px; width: 150px; justify-content: %s;
+                      grid-template-columns: auto auto">
+        <div style="width: 30px">a</div>
+        <div style="width: 30px">b</div>
+      </article>
+    ''' % justify_content)
+    html, = page.children
+    body, = html.children
+    article, = body.children
+    assert article.width == 150
+    div1, div2 = article.children
+    assert div1.position_x == x1
+    assert div2.position_x == x2
