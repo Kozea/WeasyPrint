@@ -94,7 +94,7 @@ def _get_pdf_tag(tag, pdf_version):
         return 'Strong' if str(pdf_version) > '2.0' else 'Span'
     elif tag == 'span':
         return 'Span'
-    elif tag in ('header', 'footer', 'main', 'figure'):
+    elif tag in ('header', 'footer', 'main', 'figure', 'form', 'fieldset'):
         return 'Part'
     elif tag == 'aside':
         return 'Aside' if str(pdf_version) > '2.0' else 'Part'
@@ -113,7 +113,7 @@ def _get_pdf_tag(tag, pdf_version):
     elif tag in ('li', 'dt', 'dd'):
         # TODO: dt should be different.
         return 'LI'
-    elif tag == 'li::marker':
+    elif tag in ('label', 'li::marker'):
         return 'Lbl'
     elif tag == 'table':
         return 'Table'
