@@ -1,11 +1,12 @@
 """PDF metadata stream generation."""
 
 from uuid import uuid4
-from xml.etree.ElementTree import Element, SubElement, register_namespace, tostring
+from xml.etree import ElementTree as ET
 
 import pydyf
 
 from .. import __version__
+from ..logger import LOGGER
 
 # XML namespaces used for metadata
 NS = {
@@ -16,12 +17,15 @@ NS = {
     'xmpMM': 'http://ns.adobe.com/xap/1.0/mm/',
     'pdf': 'http://ns.adobe.com/pdf/1.3/',
     'pdfaid': 'http://www.aiim.org/pdfa/ns/id/',
+    'pdfaExtension': 'http://www.aiim.org/pdfa/ns/extension/',
+    'pdfaSchema': 'http://www.aiim.org/pdfa/ns/schema#',
+    'pdfaProperty': 'http://www.aiim.org/pdfa/ns/property#',
     'pdfuaid': 'http://www.aiim.org/pdfua/ns/id/',
     'pdfxid': 'http://www.npes.org/pdfx/ns/id/',
     'pdfx': 'http://ns.adobe.com/pdfx/1.3/',
 }
 for key, value in NS.items():
-    register_namespace(key, value)
+    ET.register_namespace(key, value)
 
 
 class DocumentMetadata:
@@ -91,7 +95,7 @@ class DocumentMetadata:
         header += b'<x:xmpmeta xmlns:x="adobe:ns:meta/">'
         footer = b'</x:xmpmeta>\n<?xpacket end="r"?>'
         xml_data = self.generate_rdf_metadata(variant, version, conformance)
-        stream_content = b'\n'.join((header, xml_data, *self.xmp_metadata, footer))
+        stream_content = b'\n'.join((header, xml_data, footer))
         extra = {'Type': '/Metadata', 'Subtype': '/XML'}
         metadata = pydyf.Stream([stream_content], extra, compress)
         pdf.add_object(metadata)
@@ -101,10 +105,10 @@ class DocumentMetadata:
     def generate_rdf_metadata(self, variant, version, conformance):
         """Generate RDF metadata as a bytestring."""
         namespace = f'pdf{variant}id'
-        rdf = Element(f'{{{NS["rdf"]}}}RDF')
+        rdf = ET.Element(f'{{{NS["rdf"]}}}RDF')
 
         if version:
-            element = SubElement(rdf, f'{{{NS["rdf"]}}}Description')
+            element = ET.SubElement(rdf, f'{{{NS["rdf"]}}}Description')
             element.attrib[f'{{{NS["rdf"]}}}about'] = ''
             if not (variant == 'x' and version >= 4):
                 element.attrib[f'{{{NS[namespace]}}}part'] = str(version)
@@ -116,76 +120,88 @@ class DocumentMetadata:
                     f'{{{NS["pdfx"]}}}GTS_PDFXVersion',
                     f'{{{NS["pdfx"]}}}GTS_PDFXConformance',
                 ):
-                    subelement = SubElement(element, key)
+                    subelement = ET.SubElement(element, key)
                     subelement.text = conformance
-                subelement = SubElement(element, f'{{{NS["pdf"]}}}Trapped')
+                subelement = ET.SubElement(element, f'{{{NS["pdf"]}}}Trapped')
                 subelement.text = 'False'
                 if version >= 4:
                     # TODO: these values could be useful instead of using random values.
                     assert self.modified
-                    subelement = SubElement(element, f'{{{NS["xmp"]}}}MetadataDate')
+                    subelement = ET.SubElement(element, f'{{{NS["xmp"]}}}MetadataDate')
                     subelement.text = self.modified
-                    subelement = SubElement(element, f'{{{NS["xmpMM"]}}}DocumentID')
+                    subelement = ET.SubElement(element, f'{{{NS["xmpMM"]}}}DocumentID')
                     subelement.text = f'xmp.did:{uuid4()}'
-                    subelement = SubElement(element, f'{{{NS["xmpMM"]}}}RenditionClass')
+                    subelement = ET.SubElement(
+                        element, f'{{{NS["xmpMM"]}}}RenditionClass')
                     subelement.text = 'proof:pdf'
-                    subelement = SubElement(element, f'{{{NS["xmpMM"]}}}VersionID')
+                    subelement = ET.SubElement(element, f'{{{NS["xmpMM"]}}}VersionID')
                     subelement.text = '1'
             else:
                 element.attrib[f'{{{NS[namespace]}}}conformance'] = conformance
                 if variant == 'a' and version == 4:
-                    subelement = SubElement(element, f'{{{NS["pdfaid"]}}}rev')
+                    subelement = ET.SubElement(element, f'{{{NS["pdfaid"]}}}rev')
                     subelement.text = '2020'
                 elif variant == 'ua' and version == 2:
-                    subelement = SubElement(element, f'{{{NS["pdfuaid"]}}}rev')
+                    subelement = ET.SubElement(element, f'{{{NS["pdfuaid"]}}}rev')
                     subelement.text = '2024'
 
-        element = SubElement(rdf, f'{{{NS["rdf"]}}}Description')
+        element = ET.SubElement(rdf, f'{{{NS["rdf"]}}}Description')
         element.attrib[f'{{{NS["rdf"]}}}about'] = ''
         element.attrib[f'{{{NS["pdf"]}}}Producer'] = f'WeasyPrint {__version__}'
 
         if self.title:
-            element = SubElement(rdf, f'{{{NS["rdf"]}}}Description')
+            element = ET.SubElement(rdf, f'{{{NS["rdf"]}}}Description')
             element.attrib[f'{{{NS["rdf"]}}}about'] = ''
-            element = SubElement(element, f'{{{NS["dc"]}}}title')
-            element = SubElement(element, f'{{{NS["rdf"]}}}Alt')
-            element = SubElement(element, f'{{{NS["rdf"]}}}li')
+            element = ET.SubElement(element, f'{{{NS["dc"]}}}title')
+            element = ET.SubElement(element, f'{{{NS["rdf"]}}}Alt')
+            element = ET.SubElement(element, f'{{{NS["rdf"]}}}li')
             element.attrib['xml:lang'] = 'x-default'
             element.text = self.title
         if self.authors:
-            element = SubElement(rdf, f'{{{NS["rdf"]}}}Description')
+            element = ET.SubElement(rdf, f'{{{NS["rdf"]}}}Description')
             element.attrib[f'{{{NS["rdf"]}}}about'] = ''
-            element = SubElement(element, f'{{{NS["dc"]}}}creator')
-            element = SubElement(element, f'{{{NS["rdf"]}}}Seq')
+            element = ET.SubElement(element, f'{{{NS["dc"]}}}creator')
+            element = ET.SubElement(element, f'{{{NS["rdf"]}}}Seq')
             for author in self.authors:
-                author_element = SubElement(element, f'{{{NS["rdf"]}}}li')
+                author_element = ET.SubElement(element, f'{{{NS["rdf"]}}}li')
                 author_element.text = author
         if self.description:
-            element = SubElement(rdf, f'{{{NS["rdf"]}}}Description')
+            element = ET.SubElement(rdf, f'{{{NS["rdf"]}}}Description')
             element.attrib[f'{{{NS["rdf"]}}}about'] = ''
-            element = SubElement(element, f'{{{NS["dc"]}}}description')
-            element = SubElement(element, f'{{{NS["rdf"]}}}Alt')
-            element = SubElement(element, f'{{{NS["rdf"]}}}li')
+            element = ET.SubElement(element, f'{{{NS["dc"]}}}description')
+            element = ET.SubElement(element, f'{{{NS["rdf"]}}}Alt')
+            element = ET.SubElement(element, f'{{{NS["rdf"]}}}li')
             element.attrib['xml:lang'] = 'x-default'
             element.text = self.description
         if self.keywords:
-            element = SubElement(rdf, f'{{{NS["rdf"]}}}Description')
+            element = ET.SubElement(rdf, f'{{{NS["rdf"]}}}Description')
             element.attrib[f'{{{NS["rdf"]}}}about'] = ''
-            element = SubElement(element, f'{{{NS["pdf"]}}}Keywords')
+            element = ET.SubElement(element, f'{{{NS["pdf"]}}}Keywords')
             element.text = ', '.join(self.keywords)
         if self.generator:
-            element = SubElement(rdf, f'{{{NS["rdf"]}}}Description')
+            element = ET.SubElement(rdf, f'{{{NS["rdf"]}}}Description')
             element.attrib[f'{{{NS["rdf"]}}}about'] = ''
-            element = SubElement(element, f'{{{NS["xmp"]}}}CreatorTool')
+            element = ET.SubElement(element, f'{{{NS["xmp"]}}}CreatorTool')
             element.text = self.generator
         if self.created:
-            element = SubElement(rdf, f'{{{NS["rdf"]}}}Description')
+            element = ET.SubElement(rdf, f'{{{NS["rdf"]}}}Description')
             element.attrib[f'{{{NS["rdf"]}}}about'] = ''
-            element = SubElement(element, f'{{{NS["xmp"]}}}CreateDate')
+            element = ET.SubElement(element, f'{{{NS["xmp"]}}}CreateDate')
             element.text = self.created
         if self.modified:
-            element = SubElement(rdf, f'{{{NS["rdf"]}}}Description')
+            element = ET.SubElement(rdf, f'{{{NS["rdf"]}}}Description')
             element.attrib[f'{{{NS["rdf"]}}}about'] = ''
-            element = SubElement(element, f'{{{NS["xmp"]}}}ModifyDate')
+            element = ET.SubElement(element, f'{{{NS["xmp"]}}}ModifyDate')
             element.text = self.modified
-        return tostring(rdf, encoding='utf-8')
+
+        for extra_rdf in self.xmp_metadata:
+            try:
+                element = ET.fromstring(extra_rdf)
+                assert element.tag == '{http://www.w3.org/1999/02/22-rdf-syntax-ns#}RDF'
+            except Exception as exception:
+                LOGGER.error('Error while parsing XMP metadata: %s', exception)
+                LOGGER.debug('Error while parsing XMP metadata', exc_info=exception)
+            else:
+                rdf.extend(element)
+
+        return ET.tostring(rdf, encoding='utf-8')
