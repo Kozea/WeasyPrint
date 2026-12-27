@@ -204,6 +204,7 @@ def add_forms(forms, matrix, pdf, page, resources, stream, font_map):
             'F': 1 << (3 - 1),  # Print flag
             'T': pydyf.String(input_name),
             'TU': pydyf.String(input_human_name),
+            'Contents': pydyf.String(input_human_name),
         })
         if input_type in ('radio', 'checkbox'):
             # Create stream when input is checked.
