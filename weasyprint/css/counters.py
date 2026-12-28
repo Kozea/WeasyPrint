@@ -237,22 +237,18 @@ class CounterStyle(dict):
                 initial = ''.join(reversed(reversed_parts))
 
         elif system == 'additive':
-            if counter_value == 0:
-                for weight, symbol_string in counter['additive_symbols']:
-                    if weight == 0:
-                        initial = symbol(symbol_string)
+            parts = []
+            remainder = counter_value
+            for weight, symbol_string in counter['additive_symbols']:
+                if remainder < weight:
+                    continue
+                if weight:
+                    parts.extend([symbol(symbol_string)] * (remainder // weight))
+                    remainder %= weight
+                if remainder == 0:
+                    initial = ''.join(parts or [symbol(symbol_string)])
+                    break
             else:
-                parts = []
-                if len(counter['additive_symbols']) < 1:
-                    return self.render_value(counter_value, 'decimal')
-                for weight, symbol_string in counter['additive_symbols']:
-                    repetitions = counter_value // weight
-                    parts.extend([symbol(symbol_string)] * repetitions)
-                    counter_value -= weight * repetitions
-                    if counter_value == 0:
-                        initial = ''.join(parts)
-                        break
-            if initial is None:
                 return self.render_value(
                     counter_value, counter['fallback'] or 'decimal',
                     previous_types=previous_types)

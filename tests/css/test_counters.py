@@ -663,3 +663,35 @@ def test_page_counter_redraw():
         span, = line2.children
         after, = span.children
         assert after.children[0].text == after.children[0].text == 'iv'
+
+
+def test_counter_additive():
+    # Regression test for #3032.
+    page, = render_pages('''
+      <style>
+        @counter-style a { system: additive; additive-symbols: 3 x, 2 y, 0 z }
+        ol { list-style-type: a; counter-reset: list-item -2 }
+      </style>
+      <ol>
+        <li></li>
+        <li></li>
+        <li></li>
+        <li></li>
+        <li></li>
+        <li></li>
+        <li></li>
+        <li></li>
+      </ol>
+    ''')
+    html, = page.children
+    body, = html.children
+    ol, = body.children
+    li__1, li_0, li_1, li_2, li_3, li_4, li_5, li_6 = ol.children
+    assert li__1.children[0].children[0].children[0].text == '-1. '
+    assert li_0.children[0].children[0].children[0].text == 'z. '
+    assert li_1.children[0].children[0].children[0].text == '1. '
+    assert li_2.children[0].children[0].children[0].text == 'y. '
+    assert li_3.children[0].children[0].children[0].text == 'x. '
+    assert li_4.children[0].children[0].children[0].text == '4. '
+    assert li_5.children[0].children[0].children[0].text == 'xy. '
+    assert li_6.children[0].children[0].children[0].text == 'xx. '
