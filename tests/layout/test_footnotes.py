@@ -1095,3 +1095,22 @@ def test_footnotes_column_converge():
     column1, column2 = div.children
     assert column1.height == column2.height == p.height == 2
     assert footnote_area.height == 2
+
+
+@assert_no_logs
+def test_multiline_footnote():
+    page, = render_pages('''
+        abc
+        <span style="float: footnote; text-transform: uppercase">
+          d
+          e
+        </span></div>''')
+    html, footnote_area = page.children
+    body, = html.children
+    textbox, footnote_call = body.children[0].children
+    assert textbox.text == 'abc '
+    assert footnote_call.children[0].text == '1'
+    footnote_marker, footnote_textbox = (
+        footnote_area.children[0].children[0].children)
+    assert footnote_marker.children[0].text == '1.'
+    assert footnote_textbox.text == ' D E'

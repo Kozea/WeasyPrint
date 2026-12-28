@@ -913,6 +913,8 @@ def make_page(index, context, root_box, html):
 
     # Do the layout of the footnote area.
     footnote_area = build.create_anonymous_boxes(footnote_area.deepcopy())
+    footnote_area.process_whitespace()
+    footnote_area.process_text_transform()
     footnote_area = block_level_layout(
         context, footnote_area, bottom_space=-inf, skip_stack=None,
         containing_block=footnote_area.page, page_is_empty=True,
