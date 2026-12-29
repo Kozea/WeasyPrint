@@ -195,6 +195,7 @@ def _build_box_tree(box, parent, pdf, version, page_number, nums, annotations, t
         'K': pydyf.Array([]),
         'Pg': pdf.page_references[page_number],
         'P': parent.reference,
+        'Placement': '/Block' if 'block' in box.style['display'] else '/Inline',
     })
     if identifier := box.element is not None and box.element.get('id'):
         if parent is None or parent.get('ID') != identifier:
