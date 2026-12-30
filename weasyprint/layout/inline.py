@@ -252,7 +252,7 @@ def remove_last_whitespace(context, line):
         ancestors.append(box)
         if not box.children:
             return
-        box = box.children[-1]
+        parent, box = box, box.children[-1]
     if not (isinstance(box, boxes.TextBox) and
             box.style['white_space'] in ('normal', 'nowrap', 'pre-line')):
         return
@@ -268,8 +268,7 @@ def remove_last_whitespace(context, line):
         box.width = new_box.width
     else:
         space_width = box.width
-        box.width = 0
-        box.text = ''
+        parent.children.pop()
 
     # RTL line, the trailing space is at the left of the box. We have to translate the
     # box to align the stripped text with the right edge of the box.

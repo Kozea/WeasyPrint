@@ -62,7 +62,7 @@ def test_inline_table_width():
     body, = html.children
     div, = body.children
     line, = div.children
-    table_wrapper1, space, table_wrapper2, tail = line.children
+    table_wrapper1, space, table_wrapper2 = line.children
     assert table_wrapper1.width == table_wrapper2.width == 4
     assert table_wrapper1.position_x == 0
     assert table_wrapper2.position_x == 6
@@ -2093,7 +2093,7 @@ def test_table_vertical_align_float():
 
     td_1, td_2 = row_3.children
     line_box, = td_1.children
-    div, _ = line_box.children
+    div, = line_box.children
     assert div.position_x == 0
     assert div.position_y == 200 + (100 - 10) / 2
     div, = td_2.children
