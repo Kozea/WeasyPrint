@@ -1111,6 +1111,18 @@ def test_line_break_before_nested_trailing_space():
     assert len(div.children) == 2
 
 
+def test_line_break_pre_wrap_trailing_space():
+    # Regression test for #3030.
+    page, = render_pages('''
+    <div style="font: 2px weasyprint; width: 10px;
+                white-space: pre-wrap"><span>AA BB</span> CC DD</div>
+    ''')
+    html, = page.children
+    body, = html.children
+    div, = body.children
+    assert len(div.children) == 2
+
+
 def white_space_lines(width, space):
     page, = render_pages('''
       <style>
