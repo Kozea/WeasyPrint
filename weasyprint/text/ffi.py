@@ -17,6 +17,7 @@ ffi.cdef('''
     typedef int hb_bool_t;
     typedef uint32_t hb_tag_t;
     typedef uint32_t hb_codepoint_t;
+
     hb_tag_t hb_tag_from_string (const char *str, int len);
     void hb_tag_to_string (hb_tag_t tag, char *buf);
     hb_face_t * hb_face_reference (hb_face_t *face);
@@ -452,14 +453,11 @@ ffi.cdef('''
 
     // PangoFT2
 
-    typedef ... PangoFcFont;
     typedef ... PangoFcFontMap;
 
     PangoFontMap * pango_ft2_font_map_new (void);
     void pango_fc_font_map_set_config (PangoFcFontMap *fcfontmap, FcConfig *fcconfig);
     void pango_fc_font_map_config_changed (PangoFcFontMap *fcfontmap);
-    hb_face_t* pango_fc_font_map_get_hb_face (
-         PangoFcFontMap* fcfontmap, PangoFcFont* fcfont);
 ''')
 
 
