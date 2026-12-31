@@ -12,6 +12,7 @@ See https://www.w3.org/TR/CSS21/cascade.html#used-value
 
 from collections import defaultdict
 from functools import partial
+from itertools import chain
 from math import inf
 
 from ..formatting_structure import boxes, build
@@ -23,29 +24,27 @@ from .block import block_level_layout
 from .page import PageMaker, make_margin_boxes, make_pages
 
 
-def layout_fixed_boxes(context, pages, containing_page):
-    """Lay out and yield fixed boxes of ``pages`` on ``containing_page``."""
-    for page in pages:
-        for box in page.fixed_boxes:
-            # As replaced boxes are never copied during layout, ensure that we
-            # have different boxes (with a possibly different layout) for
-            # each pages.
-            if isinstance(box, boxes.ReplacedBox):
-                box = box.copy()
-            # Absolute boxes in fixed boxes are rendered as fixed boxes'
-            # children, even when they are fixed themselves.
-            absolute_boxes = []
-            absolute_box, _ = absolute_box_layout(
-                context, box, containing_page, absolute_boxes,
-                bottom_space=-inf, skip_stack=None)
-            yield absolute_box
-            while absolute_boxes:
-                new_absolute_boxes = []
-                for box in absolute_boxes:
-                    absolute_layout(
-                        context, box, containing_page, new_absolute_boxes,
-                        bottom_space=-inf, skip_stack=None)
-                absolute_boxes = new_absolute_boxes
+def layout_fixed_boxes(context, fixed_boxes, containing_page):
+    """Lay out ``fixed_boxes`` on ``containing_page``."""
+    for box in fixed_boxes:
+        # As replaced boxes are never copied during layout, ensure that we have
+        # different boxes (with a possibly different layout) for each page.
+        if isinstance(box, boxes.ReplacedBox):
+            box = box.copy()
+        # Absolute boxes in fixed boxes are rendered as fixed boxes' children, even when
+        # they are fixed themselves.
+        absolute_boxes = []
+        absolute_box, _ = absolute_box_layout(
+            context, box, containing_page, absolute_boxes, bottom_space=-inf,
+            skip_stack=None)
+        yield absolute_box
+        while absolute_boxes:
+            new_absolute_boxes = []
+            for box in absolute_boxes:
+                absolute_layout(
+                    context, box, containing_page, new_absolute_boxes,
+                    bottom_space=-inf, skip_stack=None)
+            absolute_boxes = new_absolute_boxes
 
 
 def layout_document(html, root_box, context, max_loops=8):
@@ -141,12 +140,17 @@ def layout_document(html, root_box, context, max_loops=8):
                     context.string_set[string_name][i+1].append(text)
 
     # Add margin boxes
+    before, after = (), tuple(chain.from_iterable(page.fixed_boxes for page in pages))
     for i, page in enumerate(pages):
         root_children = []
         root, footnote_area, note_area = page.children
-        root_children.extend(layout_fixed_boxes(context, pages[:i], page))
+        if before:
+            root_children.extend(layout_fixed_boxes(context, before, page))
         root_children.extend(root.children)
-        root_children.extend(layout_fixed_boxes(context, pages[i + 1:], page))
+        if fixed := len(page.fixed_boxes):
+            before, after = before + after[:fixed], after[fixed:]
+        if after:
+            root_children.extend(layout_fixed_boxes(context, after, page))
         root.children = root_children
         context.current_page = i + 1  # page_number starts at 1
 
