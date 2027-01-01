@@ -139,8 +139,7 @@ class PageMaker:
         page_groups = []
         content_changed = False
         pages_wanted = False
-        anchors = []
-        counters = []
+        anchors, counters = set(), set()
 
         return cls(
             resume_at, next_page, right_page, quote_depth, counter_values,
@@ -362,17 +361,17 @@ def _update_page_counters(style, context, page, counter_values, counter_scopes, 
     page_data = page_maker[index]
 
     # Evaluate and cache page values only once.
-    cached_anchors, cached_counters = [], []
+    cached_anchors, cached_counters = set(), set()
     for previous_page_data in page_maker[:index]:
-        cached_anchors.extend(previous_page_data.anchors)
-        cached_counters.extend(previous_page_data.counters)
+        cached_anchors.update(previous_page_data.anchors)
+        cached_counters.update(previous_page_data.counters)
 
     for child in page.descendants(placeholders=True):
         # Cache target's page counters.
         anchor = child.style['anchor']
         if anchor and anchor not in cached_anchors:
-            page_data.anchors.append(anchor)
-            cached_anchors.append(anchor)
+            page_data.anchors.add(anchor)
+            cached_anchors.add(anchor)
             target_collector.cache_target_page_counters(
                 anchor, counter_values, index, page_maker)
 
@@ -391,8 +390,8 @@ def _update_page_counters(style, context, page, counter_values, counter_scopes, 
             # Prevent endless loops
             refresh_missing_counters = counter not in cached_counters
             if refresh_missing_counters:
-                page_data.counters.append(counter)
-                cached_counters.append(counter)
+                page_data.counters.add(counter)
+                cached_counters.add(counter)
                 counter.page_maker_index = index
 
             # Step 1: page based back-references
@@ -950,7 +949,7 @@ def make_page(index, context, root_box, html):
     if new_page or content_changed:
         # Reset remake state and force page re-creation for old pages.
         pages_wanted = False
-        anchors, counters = [], []
+        anchors, counters = set(), set()
         right_page = not page_data.right_page
         data = PageMaker(
             resume_at, next_page, right_page, quote_depth, counter_values,
@@ -978,7 +977,7 @@ def make_pages(context, root_box, html, pages):
         if len(pages) <= i or page_data.content_changed or page_data.pages_wanted:
             PROGRESS_LOGGER.info('Step 5 - Creating layout - Page %d', i + 1)
             page_data.content_changed = page_data.pages_wanted = False
-            page_data.anchors, page_data.counters = [], []
+            page_data.anchors, page_data.counters = set(), set()
             page, resume_at = make_page(i, context, root_box, html)
             reported_footnotes = context.reported_footnotes
             yield page
