@@ -71,13 +71,13 @@ class StyleFor:
         #         values: a PropertyValue-like object
         #         weight: values with a greater weight take precedence, see
         #             https://www.w3.org/TR/CSS21/cascade.html#cascading-order
-        self._cascaded_styles = cascaded_styles = {}
+        self.cascaded_styles = cascaded_styles = {}
 
         # keys: (element, pseudo_element_type), like cascaded_styles
         # values: style dict objects:
         #     keys: property name as a string
         #     values: a PropertyValue-like object
-        self._computed_styles = computed_styles = {}
+        self.computed_styles = computed_styles = {}
 
         # Set when the first page is created, used for viewport-based units.
         self.initial_page_sizes = {'box': None, 'area': None}
@@ -158,10 +158,10 @@ class StyleFor:
 
         # Clear the cascaded styles, we don't need them anymore. Keep the
         # dictionary, it is used later for page margins.
-        self._cascaded_styles.clear()
+        self.cascaded_styles.clear()
 
     def __call__(self, element, pseudo_type=None):
-        if style := self._computed_styles.get((element, pseudo_type)):
+        if style := self.computed_styles.get((element, pseudo_type)):
             if 'table' in style['display'] and style['border_collapse'] == 'collapse':
                 # Padding does not apply.
                 for side in ('top', 'bottom', 'left', 'right'):
@@ -183,19 +183,17 @@ class StyleFor:
         declaration priority (ie. ``!important``) and selector specificity.
 
         """
-        cascaded_styles = self.get_cascaded_styles()
-        computed_styles = self.get_computed_styles()
         if element == root and pseudo_type is None:
             assert parent is None
             parent_style = None
             root_style = InitialStyle(self.font_config)
         else:
             assert parent is not None
-            parent_style = computed_styles[parent, None]
-            root_style = computed_styles[root, None]
+            parent_style = self.computed_styles[parent, None]
+            root_style = self.computed_styles[root, None]
 
-        cascaded = cascaded_styles.get((element, pseudo_type), {})
-        computed = computed_styles[element, pseudo_type] = ComputedStyle(
+        cascaded = self.cascaded_styles.get((element, pseudo_type), {})
+        computed = self.computed_styles[element, pseudo_type] = ComputedStyle(
             parent_style, cascaded, pseudo_type, root_style, base_url,
             self.font_config, self.initial_page_sizes)
         if target_collector and computed['anchor']:
@@ -210,7 +208,7 @@ class StyleFor:
                     specificity, pseudo_type, page_selector_type = selector
                     if self._page_type_match(page_selector_type, page_type):
                         specificity = sheet_specificity or specificity
-                        style = self._cascaded_styles.setdefault(
+                        style = self.cascaded_styles.setdefault(
                             (page_type, pseudo_type), {})
                         for name, values, importance in declarations:
                             precedence = declaration_precedence(origin, importance)
@@ -218,12 +216,6 @@ class StyleFor:
                             old_weight = style.get(name, (None, None))[1]
                             if old_weight is None or old_weight <= weight:
                                 style[name] = values, weight
-
-    def get_cascaded_styles(self):
-        return self._cascaded_styles
-
-    def get_computed_styles(self):
-        return self._computed_styles
 
     @staticmethod
     def _page_type_match(page_selector_type, page_type):
