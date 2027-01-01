@@ -199,23 +199,32 @@ class StyleFor:
         if target_collector and computed['anchor']:
             target_collector.collect_anchor(computed['anchor'])
 
-    def add_page_declarations(self, page_type):
+    def set_page_type_styles(self, page_type, root, base_url):
+        # Set cascaded style for the page type and its pseudo types.
         # TODO: use real layer order.
         layer_order = None
+        pseudo_types = set()
         for sheet, origin, sheet_specificity in self._sheets:
             for _rule, selector_list, declarations in sheet.page_rules:
                 for selector in selector_list:
                     specificity, pseudo_type, page_selector_type = selector
                     if self._page_type_match(page_selector_type, page_type):
                         specificity = sheet_specificity or specificity
-                        style = self.cascaded_styles.setdefault(
-                            (page_type, pseudo_type), {})
+                        key = (page_type, pseudo_type)
+                        style = self.cascaded_styles.setdefault(key, {})
+                        if pseudo_type:
+                            pseudo_types.add(pseudo_type)
                         for name, values, importance in declarations:
                             precedence = declaration_precedence(origin, importance)
                             weight = (precedence, layer_order, specificity)
                             old_weight = style.get(name, (None, None))[1]
                             if old_weight is None or old_weight <= weight:
                                 style[name] = values, weight
+
+        # Set computed style for the page type and its pseudo types.
+        self.set_computed_styles(page_type, root, root, base_url=base_url)
+        for pseudo_type in pseudo_types:
+            self.set_computed_styles(page_type, page_type, root, pseudo_type, base_url)
 
     @staticmethod
     def _page_type_match(page_selector_type, page_type):

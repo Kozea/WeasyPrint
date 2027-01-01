@@ -624,28 +624,6 @@ def page_height(box, context, containing_block_height):
     page_width_or_height(VerticalBox(context, box), containing_block_height)
 
 
-def set_page_type_computed_styles(page_type, html, style_for):
-    """Set style for page types and pseudo-types matching ``page_type``."""
-    style_for.add_page_declarations(page_type)
-
-    # Apply style for page
-    style_for.set_computed_styles(
-        page_type,
-        # @page inherits from the root element:
-        # https://lists.w3.org/Archives/Public/www-style/2012Jan/1164.html
-        root=html.etree_element, parent=html.etree_element,
-        base_url=html.base_url)
-
-    # Apply style for page pseudo-elements (margin boxes)
-    for element, pseudo_type in style_for.cascaded_styles:
-        if pseudo_type and element == page_type:
-            style_for.set_computed_styles(
-                element, pseudo_type=pseudo_type,
-                # The pseudo-element inherits from the element.
-                root=html.etree_element, parent=element,
-                base_url=html.base_url)
-
-
 def _includes_resume_at(resume_at, page_group_resume_at):
     if not page_group_resume_at:
         return True
@@ -749,7 +727,7 @@ def make_page(index, context, root_box, html):
         page_groups, page_data.resume_at, page_data.next_page, root_box, blank)
     groups = tuple((name, index) for name, index, _ in page_groups)
     page_type = PageType(side, blank, name, index, groups)
-    set_page_type_computed_styles(page_type, html, context.style_for)
+    context.style_for.set_page_type_styles(page_type, html.etree_element, html.base_url)
     style = context.style_for(page_type)
 
     # Propagate overflow from the root or body.

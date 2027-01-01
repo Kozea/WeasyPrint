@@ -4,7 +4,7 @@ import pytest
 
 from weasyprint.css import get_all_computed_styles
 from weasyprint.formatting_structure import boxes, build
-from weasyprint.layout.page import PageType, set_page_type_computed_styles
+from weasyprint.layout.page import PageType
 
 from .testing_utils import (  # isort:skip
     FakeHTML, assert_no_logs, assert_tree, capture_logs, parse, parse_all,
@@ -274,7 +274,7 @@ def test_page_style(page_type, top, right, bottom, left):
 
     # Force the generation of the style for this page type as it's generally
     # only done during the rendering.
-    set_page_type_computed_styles(page_type, document, style_for)
+    style_for.set_page_type_styles(page_type, document.etree_element, document.base_url)
 
     style = style_for(page_type)
     assert style['margin_top'] == (top, 'px')
