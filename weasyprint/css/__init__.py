@@ -131,7 +131,7 @@ class StyleFor:
             # Store computed styles.
             key = (parent_id, element_declarations, tuple(selectors_keys))
             if key in computed_cache:
-                # Equivalent computed style already exsists, share it.
+                # Equivalent computed style already exists, share it.
                 computed_styles[etree_element, None] = computed_cache[key]
             else:
                 # No equivalent computed style found, create it.
@@ -358,11 +358,16 @@ def find_style_attributes(tree, presentational_hints=False, base_url=None):
     """
     from .. import html
 
+    style_declarations = {}
     for element in tree.iter():
         # Apply style attribute.
         if style := element.get('style'):
             specificity = (1, 0, 0)
-            declarations = tinycss2.parse_blocks_contents(style)
+            if style in style_declarations:
+                declarations = style_declarations[style]
+            else:
+                style_declarations[style] = declarations = (
+                    tinycss2.parse_blocks_contents(style))
             yield specificity, element, declarations, base_url
 
         specificity = (0, 0, 0)
