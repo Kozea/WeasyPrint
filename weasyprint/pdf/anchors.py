@@ -180,6 +180,7 @@ def add_forms(forms, matrix, pdf, page, resources, stream, font_map):
         for box, rectangle in inputs]
     radio_groups = collections.defaultdict(dict)
     forms = collections.defaultdict(dict)
+    submits = []
     for i, (form, box, rectangle) in enumerate(inputs_with_forms):
         element = box.element
         style = box.style
@@ -307,13 +308,12 @@ def add_forms(forms, matrix, pdf, page, resources, stream, font_map):
                 flags = 1 << (3 - 1)  # HTML form format
                 if form.element.get('method', '').lower() != 'post':
                     flags += 1 << (4 - 1)  # GET method
-                fields = pydyf.Array(field.reference for field in forms[form].values())
+                submits.append((field, forms[form]))
                 field['V'] = pydyf.String(form.element.get('value', ''))
                 field['A'] = pydyf.Dictionary({
                     'Type': '/Action',
                     'S': '/SubmitForm',
                     'F': pydyf.String(action_url),
-                    'Fields': fields,
                     'Flags': flags,
                 })
             pdf.add_object(field)
@@ -345,6 +345,9 @@ def add_forms(forms, matrix, pdf, page, resources, stream, font_map):
         pdf.catalog['AcroForm']['Fields'].append(field.reference)
         if input_name not in forms:
             forms[form][input_name] = field
+
+    for submit, form in submits:
+        submit['Fields'] = pydyf.Array(field.reference for field in form.values())
 
 
 def add_annotations(links, matrix, document, pdf, page, annot_files, compress):

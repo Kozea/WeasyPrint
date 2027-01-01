@@ -990,6 +990,13 @@ def test_pdf_forms(html, fields):
         assert field.encode() in pdf
 
 
+def test_pdf_forms_submit_before_input():
+    html = '<form action="/" method="post"><input type="submit"><input name="test">'
+    pdf = FakeHTML(string=html).write_pdf(pdf_forms=True, uncompressed_pdf=True)
+    assert b'AcroForm' in pdf
+    assert b'/Fields []' not in pdf
+
+
 @assert_no_logs
 def test_pdf_ua_2_namespace_type():
     # Regression test for #2786.
